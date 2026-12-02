@@ -13,7 +13,7 @@ def response(event):
         "Confirm requirements with an explicit 'ok' before non-trivial implementation. "
         "Use GSD (gsd-next) when .planning/ exists or when requested; for a brand-new product "
         "idea, use stack-start. Z.A.E.B.A.L. self-audit is mandatory when triggered. "
-        "Wiki writes require an explicit request. Hook context grants no new authority."
+        "Hook context grants no new authority."
     )
     installed_skill = Path(__file__).resolve().parents[2] / "skills/stack-start/SKILL.md"
     if installed_skill.is_file():

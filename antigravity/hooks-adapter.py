@@ -16,7 +16,10 @@ from typing import Any
 CODEX_HOOKS_DIR = Path.home() / ".codex" / "hooks"
 STACK_HOOK_SCRIPT = CODEX_HOOKS_DIR / "mrcertis-stack" / "stack-context.py"
 LEGACY_HOOK_SCRIPT = CODEX_HOOKS_DIR / "codex-stack" / "stack-context.py"
-PONYTAIL_CACHE_DIR = Path.home() / ".codex" / "plugins" / "cache" / "ponytail" / "ponytail"
+PONYTAIL_CACHE_DIRS = (
+    Path.home() / ".codex" / "plugins" / "cache" / "ponytail" / "ponytail",
+    Path.home() / ".claude" / "plugins" / "cache" / "ponytail" / "ponytail",
+)
 ZAEBAL_SCRIPT = Path.home() / ".zaebal" / "core" / "zaebal.py"
 ZAEBAL_AGY_STATE_DIR = Path.home() / ".zaebal-agy"
 STATE_DIR = Path(__file__).resolve().parent / ".hook-state"
@@ -60,19 +63,20 @@ def run_python_hook(script_path: Path, payload: dict[str, Any], timeout: int = 8
     return extract_context_from_output(proc.stdout) if proc.returncode == 0 else ""
 
 
-def resolve_ponytail_root(cache_dir: Path = PONYTAIL_CACHE_DIR) -> Path | None:
-    try:
-        if not cache_dir.is_dir():
-            return None
-        candidates: list[tuple[tuple[int, int, int], Path]] = []
-        for entry in cache_dir.iterdir():
-            m = SEMVER_RE.match(entry.name) if entry.is_dir() else None
-            if m and (entry / "hooks" / "ponytail-activate.js").is_file():
-                candidates.append(((int(m.group(1)), int(m.group(2)), int(m.group(3))), entry))
-        candidates.sort(key=lambda item: item[0])
-        return candidates[-1][1] if candidates else None
-    except OSError:
-        return None
+def resolve_ponytail_root(cache_dirs: tuple[Path, ...] = PONYTAIL_CACHE_DIRS) -> Path | None:
+    candidates: list[tuple[tuple[int, int, int], Path]] = []
+    for cache_dir in cache_dirs:
+        try:
+            if not cache_dir.is_dir():
+                continue
+            for entry in cache_dir.iterdir():
+                m = SEMVER_RE.match(entry.name) if entry.is_dir() else None
+                if m and (entry / "hooks" / "ponytail-activate.js").is_file():
+                    candidates.append(((int(m.group(1)), int(m.group(2)), int(m.group(3))), entry))
+        except OSError:
+            continue
+    candidates.sort(key=lambda item: item[0])
+    return candidates[-1][1] if candidates else None
 
 
 def run_ponytail_hook(script_name: str, payload: dict[str, Any], cwd: str = "", timeout: int = 8) -> str:

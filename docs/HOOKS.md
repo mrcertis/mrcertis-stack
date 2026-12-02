@@ -1,75 +1,51 @@
-# Хуки Codex Stack
+# Хуки MrCertis Stack
 
-Это собственные небольшие обработчики для Codex, а не экспорт личных hooks автора.
-Исходник: [stack-context.py](../hooks/stack-context.py).
+Собственные лёгкие обработчики для Codex и адаптер для Antigravity. Исходник: [stack-context.py](../hooks/stack-context.py), адаптер Antigravity: [antigravity/hooks-adapter.py](../antigravity/hooks-adapter.py).
 
 | Событие | Результат |
 |---|---|
-| SessionStart | `hookSpecificOutput.additionalContext`: маршрут нового проекта, AGENTS и Wiki |
-| UserPromptSubmit | То же напоминание, в том числе на следующем запросе после compact |
-| PostCompact | `systemMessage`: уведомление в интерфейсе/журнале, не обещание контекста модели |
+| `SessionStart` | `hookSpecificOutput.additionalContext`: напоминание про `AGENTS.md`, тонкий оркестратор, договоры Sky, `stack-start` и `Z.A.E.B.A.L.` |
+| `UserPromptSubmit` | То же напоминание, в том числе на следующем запросе после compact |
+| `PostCompact` | `systemMessage`: уведомление в интерфейсе/журнале, что правила активны |
 
-Хук читает имя события и проверяет наличие установленного stack-start. Не сохраняет
-prompt или transcript, не читает проекты и секреты, не запускает команды, не пишет
-в Wiki и не обращается в сеть. При запросе на новый проект он направляет агента
-к stack-start: агент ставит в проект Impeccable **до** интервью и выбора UI,
-затем предлагает `gsd-new-project`. Для существующего кода хук напоминает про
-`gsd-onboard`, для любой разработки — про `gsd-next` и четыре точки подтверждения.
-Подробности — [NEW-PROJECT.md](NEW-PROJECT.md).
-Схема: [официальные hooks Codex](https://learn.chatgpt.com/docs/hooks).
+Хук не сохраняет prompt или transcript, не читает проекты и секреты, не запускает внешние команды и не ходит в сеть.
 
 ## Установка
 
-Из корня checkout:
+Из корня checkout (лучше через единый [`./install.sh`](../install.sh)):
 
 ```bash
-python3 scripts/install_config.py
+./install.sh          # dry-run
+./install.sh --apply  # установка конфигов, хуков, агентов и базовых плагинов
+```
+
+Или отдельно только конфиги и хуки:
+
+```bash
 python3 scripts/install_config.py --apply
 ```
 
-Без `--apply` — только план. Доступны `--codex-home`, `--tools-root`, `--wiki-root`;
-пути с пробелами заключайте в кавычки. Скрипт:
+Скрипт:
+- сохраняет приватный бэкап (`0700`) в `CODEX_HOME/stack-backups/`;
+- заменяет `AGENTS.md` настроенным публичным шаблоном (`<TOOLS_ROOT>` подставляется автоматически);
+- размещает обработчик в `CODEX_HOME/hooks/mrcertis-stack/stack-context.py`;
+- устанавливает встроенные скиллы `stack-start` и `researcher` во все выбранные среды (и `carbon-architect` в Antigravity);
+- с `--claude-home` дописывает `@~/.codex/AGENTS.md` в `CLAUDE.md` и ставит 4 тонких агента;
+- добавляет свои записи в `hooks.json`, сохраняя чужие события и обработчики;
+- не меняет `config.toml`, `PROJECTS.md`, авторизацию и trust.
 
-- сохраняет прежние изменяемые файлы в приватном `CODEX_HOME/stack-backups/`;
-- полностью заменяет AGENTS.md настроенным публичным шаблоном;
-- размещает обработчик в `CODEX_HOME/hooks/codex-stack/`;
-- устанавливает автоматически выбираемый stack-start в `CODEX_HOME/skills/`;
-- сохраняет блок MTGA из прежнего AGENTS.md;
-- с `--claude-home` дописывает в CLAUDE.md строку `@~/.codex/AGENTS.md` и ставит
-  stack-start в `~/.claude/skills/`; хуки Claude Code не меняет;
-- добавляет свои записи в hooks.json, сохраняя остальные события и обработчики;
-- не меняет config.toml, PROJECTS.md, авторизацию и trust.
-
-Повторный запуск тем же Python не дублирует обработчики. При смене интерпретатора
-проверьте старую команду вручную: установщик не удаляет похожие чужие команды.
-Некорректный JSON, symlink на пути назначения и AGENTS.override.md останавливают
-установку до записи. Резервные копии не должны попадать в публичный checkout.
+Некорректный JSON, symlink на пути назначения и `AGENTS.override.md` останавливают установку до записи.
 
 ## Доверие и проверка
 
-Откройте Settings → Hooks или `/hooks` в поддерживаемом Codex. Прочитайте команды
-и подтвердите доверие через интерфейс. Создайте новую задачу: проверьте события
-SessionStart и UserPromptSubmit в журнале hooks. После compact проверьте уведомление,
-а на следующем пользовательском запросе — восстановленное напоминание.
-
-Локальный smoke-test обработчика:
+Откройте `Settings → Hooks` или `/hooks` в Codex, просмотрите команды и подтвердите доверие. Локальный smoke-test обработчика:
 
 ```bash
 printf '%s' '{"hook_event_name":"SessionStart"}' | python3 hooks/stack-context.py
 ```
 
-Это проверяет JSON-контракт, но не исполнение внутри Codex. Если версия не
-поддерживает событие или hook остаётся untrusted, так и укажите в отчёте.
-
-Дополнительно обязателен [Z.A.E.B.A.L.](ZAEBAL.md). При подготовке нового проекта
-установщик Impeccable добавляет его локальные hooks; их исполнение и trust
-проверяются отдельно. Они не включены в исходник stack-context.py.
+Дополнительно обязательны [Z.A.E.B.A.L.](ZAEBAL.md) и `Ponytail`.
 
 ## Откат
 
-Сначала отключите только команды `hooks/codex-stack/stack-context.py` через
-управление hooks. В приватной резервной копии manifest.json перечислены прежние
-файлы. Восстановите AGENTS.md при необходимости. Для hooks.json восстановите только
-свои записи, сохранив изменения других установщиков, сделанные после backup.
-Установка пишет файлы атомарно по отдельности; при сбое диска между файлами
-восстановитесь по manifest либо повторите установку после устранения ошибки.
+Отключите команды `hooks/mrcertis-stack/stack-context.py` в `/hooks` и при необходимости восстановите предыдущие файлы из приватного бэкапа по `manifest.json`.

@@ -12,14 +12,25 @@
 
 ## Быстрый старт (в 1 сообщение своему агенту)
 
-1. Убедись, что стоят `git`, `node` (LTS), `python3` (3.11+ рекомендуется), `uv` и хотя бы одна из сред: **Codex**, **Claude Code** или **Antigravity**.
-2. Скопируй и отправь своему агенту одно сообщение:
+1. Убедись, что стоят `git`, `node` (`22.19+` / `24.11+` / `26+`), `python3` (3.9+, 3.11+ рекомендуется), `uv` и хотя бы одна из сред: **Codex**, **Claude Code** или **Antigravity**.
+2. Вариант А — **под ключ в 1 команду** из склонированного репозитория:
 
-```text
-Установи и настрой мне стек https://github.com/mrcertis/mrcertis-stack: прочитай docs/AGENT-SETUP.md в репозитории, сохрани бэкап моих текущих настроек, настрой мои среды (Codex / Claude Code / Antigravity) и проверь результат.
+```bash
+git clone https://github.com/mrcertis/mrcertis-stack.git ~/tools/mrcertis-stack
+cd ~/tools/mrcertis-stack
+./install.sh          # безопасный просмотр (dry-run)
+./install.sh --apply  # установка конфигов, агентов, хуков и базового набора плагинов
 ```
 
-Агент сам склонирует репозиторий в `~/tools/mrcertis-stack` (вне iCloud!), сделает приватный бэкап твоих старых правил, разложит шаблоны, тонких ролевых агентов и хуки, предложит поставить нужные глобальные скиллы из [plugins.md](plugins.md) и проверит установку.
+*(Добавить опциональные `GSD Core`, `Refero`, `SL UI Library`: `./install.sh --apply --with-optional`.)*
+
+3. Вариант Б — **в 1 сообщение своему агенту**:
+
+```text
+Установи и настрой мне стек https://github.com/mrcertis/mrcertis-stack: прочитай docs/AGENT-SETUP.md в репозитории, сохрани бэкап моих текущих настроек, запусти ./install.sh --apply для моих сред (Codex / Claude Code / Antigravity) и проверь результат.
+```
+
+Агент сам склонирует репозиторий в `~/tools/mrcertis-stack` (вне iCloud!), сделает приватный бэкап старых правил, разложит шаблоны, тонких ролевых агентов, хуки, встроенные скиллы (`stack-start`, `carbon-architect`, `researcher`) и поставит базовый набор инструментов из [plugins.json](plugins.json) / [plugins.md](plugins.md).
 
 - **Инструкция для твоего агента:** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) ([на русском](docs/AGENT-SETUP.ru.md))
 - **Ручная установка по шагам:** [docs/INSTALL.md](docs/INSTALL.md) · **Что сделать 1 раз после установки:** [docs/AFTER-INSTALL.md](docs/AFTER-INSTALL.md)
@@ -49,13 +60,14 @@
 
 | Папка / файл | Назначение |
 |---|---|
+| [install.sh](install.sh) + [plugins.json](plugins.json) | Единый установщик «под ключ» (конфиги + базовый набор плагинов/CLI/MCP; dry-run по умолчанию) |
 | [global-config/AGENTS.md](global-config/AGENTS.md) | Единое глобальное ядро правил (English, для минимального расхода токенов) |
 | [global-config/CLAUDE.md](global-config/CLAUDE.md) + `claude-agents/` | Адаптер Claude Code + 4 тонких агента (`planner`, `implementer`, `scout`, `reviewer`) |
 | `global-config/codex-agents/` | 4 тонких TOML-агента для Codex (`Astra`, `Sol`, `Reserve`) |
 | `antigravity/` + [carbon-architect](skills/carbon-architect/SKILL.md) | Плагин Antigravity (`<24 KB` автонарезка правил, хуки, `swarm` на Carbon и отчёт в `$` `agy-usage-report.py`) |
-| [skills/stack-start](skills/stack-start/SKILL.md) | Автостарт нового проекта (локальный Impeccable + чистый каркас репо + опциональный GSD) |
-| [plugins.md](plugins.md) / [plugins.en.md](plugins.en.md) | Каталог всех глобальных скиллов, плагинов и MCP со ссылками на GitHub |
+| [skills/stack-start](skills/stack-start/SKILL.md) + [skills/researcher](skills/researcher/SKILL.md) | Автостарт нового проекта (чистый каркас `AGENTS.md`, `CURRENT-WORK.md`, `gate`) и веб-ресёрч (`Exa` + `Tavily` + `Crawl4AI`) |
+| [plugins.md](plugins.md) / [plugins.en.md](plugins.en.md) | Каталог всех плагинов, скиллов и MCP со ссылками на GitHub |
 | [docs/EXPLAINER.md](docs/EXPLAINER.md) / [EXPLAINER.en.md](docs/EXPLAINER.en.md) | Пояснительная записка простыми словами: зачем это нужно и как устроено |
-| [scripts/install_config.py](scripts/install_config.py) | Безопасный установщик на все 3 среды (dry-run по умолчанию + авто-бэкап `0700`) |
+| [scripts/install_config.py](scripts/install_config.py) + [install_plugins.py](scripts/install_plugins.py) | Модульные установщики конфигов и плагинов (dry-run по умолчанию + авто-бэкап `0700`) |
 
 Лицензия материалов этого репозитория — [MIT](LICENSE); благодарность и ссылки на авторов внешних инструментов — в [NOTICE.md](NOTICE.md).

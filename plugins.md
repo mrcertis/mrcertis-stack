@@ -1,65 +1,45 @@
-# Каталог глобальных скиллов, плагинов и MCP (`mrcertis-stack`)
+# Каталог плагинов, скиллов и MCP (`mrcertis-stack`)
 
 🇷🇺 **Русский** · [🇬🇧 **English**](plugins.en.md)
 
-Полная карта проверенных инструментов и скиллов стека. Собственные скиллы и адаптеры поставляются прямо внутри этого репозитория, а сторонние ставятся одной командой из официальных репозиториев авторов (мы не копируем чужие исходники и никогда не храним приватные ключи).
+Единая карта инструментов стека. Машиночитаемый список лежит в [plugins.json](plugins.json) и ставится одной командой через [`./install.sh --apply`](install.sh) (сухой прогон — `./install.sh`, опциональные — `--with-optional`, выборочно — `--only id1,id2`). Мы не копируем чужие бинарники в репозиторий и никогда не храним API-ключи.
 
 ---
 
-## 1. Встроено прямо в `mrcertis-stack` (ставится через `install_config.py`)
+## 1. Встроено прямо в `mrcertis-stack` (ставится автоматически)
 
 | Компонент | Где в репо | Для чего |
 |---|---|---|
-| **Global Core + Role Agents** | [global-config/](global-config/) | Единый `AGENTS.md`, адаптер `CLAUDE.md` и по 4 тонких агента (`planner`, `implementer`, `scout`, `reviewer`) для Claude Code и Codex |
-| **Antigravity Plugin + Cost Reporter** | [antigravity/](antigravity/) | Автонарезка правил `<24 KB`, дефолт `Gemini 4 Neon (Medium)` в `settings.json`, мост хуков и подсчёт токенов/`$` включая воркеров `swarm` (`agy-usage-report.py`) |
-| **`carbon-architect`** | [skills/carbon-architect/SKILL.md](skills/carbon-architect/SKILL.md) | Обязательная двусторонняя `swarm`-лестница (`Neon` → `Carbon High` на плане и приёмке; `Carbon` → `neon-implementer` на `Neon Medium` для кодинга >15 строк / >1 файла) |
-| **`stack-start`** | [skills/stack-start/SKILL.md](skills/stack-start/SKILL.md) | Быстрый старт нового проекта: ставит локально Impeccable, создаёт чистый каркас репо (`AGENTS.md`, `CURRENT-WORK.md <= 250`, `gate`) и предлагает GSD при желании |
+| **Global Core + Role Agents** | [global-config/](global-config/) | Единый `AGENTS.md`, адаптер `CLAUDE.md`, 4 тонких агента (`planner`, `implementer`, `scout`, `reviewer`) и шаблоны MCP для всех 3 сред |
+| **Antigravity Plugin + Cost Reporter** | [antigravity/](antigravity/) | Автонарезка правил `<24 KB`, дефолт `Gemini 4 Neon (Medium)`, мост хуков и подсчёт токенов/`$` включая воркеров `swarm` (`agy-usage-report.py`) |
+| **`carbon-architect`** | [skills/carbon-architect/SKILL.md](skills/carbon-architect/SKILL.md) | Обязательная двусторонняя `swarm`-лестница (`Neon` → `Carbon High` на плане и приёмке; `Carbon` → `neon-implementer` на кодинге >15 строк / >1 файла) |
+| **`stack-start`** | [skills/stack-start/SKILL.md](skills/stack-start/SKILL.md) | Быстрый старт нового проекта: создаёт чистый каркас репо (`AGENTS.md`, `CURRENT-WORK.md <= 250`, `./gate`, `.gitignore`) |
+| **`researcher`** | [skills/researcher/SKILL.md](skills/researcher/SKILL.md) | Веб-ресёрч (`quick-scan` и `deep-research`) через связку `Exa` + `Tavily` + `Crawl4AI` с проверкой первоисточников |
 
 ---
 
-## 2. Базовое ядро (рекомендуется поставить всем)
+## 2. Обязательное ядро (ставится «под ключ» по `./install.sh --apply`)
 
-| Инструмент и репозиторий | Тип | Зачем нужен | Как поставить |
+| Инструмент и репозиторий | Тип | Зачем нужен | Установка / примечание |
 |---|---|---|---|
-| **[Ponytail](https://github.com/DietrichGebert/ponytail)** | Плагин + хуки (Codex, Claude, Antigravity) | Режим «ленивого сеньора»: минимум нового кода после чтения существующего, без урезания валидации и безопасности | Codex: `codex plugin marketplace add DietrichGebert/ponytail --ref v5.2.0 && codex plugin add ponytail@ponytail`<br>Claude: `/plugin marketplace add DietrichGebert/ponytail` → `/plugin install ponytail@ponytail` |
-| **[Z.A.E.B.A.L.](https://github.com/howdeploy/Z.A.E.B.A.L)** | Обязательный skill + hook | Честный самоаудит агента при критике/ругани: находит неверное убеждение вместо оправданий | `git clone https://github.com/howdeploy/Z.A.E.B.A.L.git ~/tools/Z.A.E.B.A.L` ([инструкция](docs/ZAEBAL.md)) |
-| **[Context7](https://github.com/upstash/context7)** | MCP + skill | Свежая документация библиотек и SDK под точную версию из `package-lock` / `Cargo.lock` | См. [global-config/mcp.example.toml](global-config/mcp.example.toml) и [docs/INSTALL.md](docs/INSTALL.md) |
-| **[RTK](https://github.com/rtk-ai/rtk)** | CLI | Сжимает шумный вывод `git`, `pytest`, `npm build` для экономии контекста | Собрать/поставить из репо → `rtk init -g --codex` |
-| **[Graphify (`graphifyy`)](https://github.com/Graphify-Labs/graphify)** | CLI + skill | Граф кода и документации проекта (`query`, `path`, `explain`, `update`) без чтения всего репо глазами | `uv tool install graphifyy && graphify install --platform codex` (или `claude` / `antigravity`) |
+| **[Ponytail](https://github.com/DietrichGebert/ponytail)** | Плагин + хуки | Режим «ленивого сеньора»: минимум нового кода после чтения существующего, без урезания валидации и безопасности | Ставится `./install.sh --apply` (Codex: `v5.2.0`; Claude: `/plugin install ponytail@ponytail`; подтвердите доверие в `/hooks`) |
+| **[Z.A.E.B.A.L.](https://github.com/howdeploy/Z.A.E.B.A.L)** | Skill + hook | Обязательный честный самоаудит агента при критике: находит неверное убеждение вместо оправданий | Клонируется в `~/tools/Z.A.E.B.A.L`, копируется в `~/.zaebal/core` и папки скиллов ([подробнее](docs/ZAEBAL.md)) |
+| **[RTK](https://github.com/rtk-ai/rtk)** | CLI | Сжимает шумный вывод `git`, `pytest`, `npm` для экономии контекста; не конфликтует со Sky (сырой вывод остаётся доступен напрямую) | `brew install rtk` (macOS) + `rtk init -g --codex` / `--agent claude --auto-patch --no-trust-filters` |
+| **[Graphify (`graphifyy`)](https://github.com/Graphify-Labs/graphify)** | CLI + skill | Граф кода проекта (`query`, `path`, `explain`, `update`) по явному запросу | `uv tool install graphifyy` + `graphify install --platform codex\|claude\|antigravity` |
+| **[Context7](https://github.com/upstash/context7)** | MCP | Актуальная документация библиотек и SDK под точную версию | `https://mcp.context7.com/mcp` (OAuth через `codex mcp login context7` или `CONTEXT7_API_KEY`) |
+| **[Choirboy Prompt](https://github.com/howdeploy/choirboy-prompt)** | Репозиторий досье | Подгрузка зафиксированных командных решений **строго по запросу** | Клонируется в `~/tools/choirboy-prompt` **без** запуска его `install.sh` (чтобы не вешать авто-хуки) |
+| **[Crawl4AI](https://github.com/unclecode/crawl4ai)** | CLI (`crwl`) | Парсинг сайтов и JS-страниц в чистый Markdown / JSON для ресёрча | `uv tool install --python ">=3.11" crawl4ai` (Chromium: отдельно `crawl4ai-setup` по желанию) |
+| **[Exa](https://github.com/exa-labs/exa-mcp-server) + Tavily MCP** | MCP | Основная связка поиска для встроенного скилла `researcher` | MCP-записи добавляются автоматически; задайте `EXA_API_KEY` и `TAVILY_API_KEY` ([инструкция](docs/INSTALL.md#exa-и-tavily-mcp-для-researcher)) |
+| **REA (`rea-agents@6.5.0`)** | MCP | Реверс-инжиниринг бинарников, пакетов и Electron/JS-приложений, когда нет исходников | `npx -y rea-agents@6.5.0 mcp` (требуется **Node >= 22.19.0** / 24.11+ / 26+) |
+| **[Craft Anything](https://github.com/storytold/craft-anything)** | CLI + MCP (Rust) | Изучение и чистая пересборка сайтов/приложений с доказательствами и сверкой с оригиналом | Релиз `v0.6.1` ставится в `~/.local/bin/craft-anything-cli` с проверкой `SHA256` и `codesign` + MCP `craft-anything-cli mcp` |
+| **[Matt Pocock Skills](https://github.com/mattpocock/skills)** | 2 скилла | Глубокое интервью по плану с проверкой кода (`grill-with-docs`) и доменное моделирование (`domain-modeling`) | Ставятся **только эти 2 скилла** (`--skill grill-with-docs --skill domain-modeling`), без лишних пакетов |
 
 ---
 
-## 3. UI, фронтенд-вкус и дизайн-инженерия
-
-| Инструмент и репозиторий | Тип | Зачем нужен | Как поставить |
-|---|---|---|---|
-| **[Impeccable](https://github.com/pbakaus/impeccable)** · [docs](https://impeccable.style/docs/) | Проектный skill + CLI | Архитектура интерфейса, визуальная иерархия, UX, адаптив, анти-шаблонность | Ставится в проект автоматически через `stack-start` или `npx impeccable@latest install` |
-| **[Refero (`refero-design`)](https://github.com/referodesign/refero_skill)** · [MCP](https://refero.design/mcp) | MCP + skill | Поиск референсов по реальным продуктовым экранам и флоу перед версткой (живой поиск — платный тариф, методология скилла работает и бесплатно) | `npx skills@latest add referodesign/refero_skill` + MCP `https://api.refero.design/mcp` |
-| **[Emil Design Engineering](https://github.com/emilkowalski/skills)** | Skill (`emil-design-eng`) | Философия Emil Kowalski: микровзаимодействия, физика анимаций, отклик UI | `npx skills@latest add emilkowalski/skills` |
-| **[21st.dev Registry](https://github.com/21st-dev/21st)** | Skill / MCP | Командная библиотека готовых React/UI-компонентов | По документации `21st.dev` |
-
----
-
-## 4. Управление проектами, архитектура и знания (опционально по задачам)
-
-| Инструмент и репозиторий | Тип | Зачем нужен | Как поставить |
-|---|---|---|---|
-| **[GSD Core](https://github.com/open-gsd/gsd-core)** | CLI + skills + agents | Опциональный тяжёлый конвейер ведения фаз в `.planning/` (`gsd-new-project`, `gsd-next`, `gsd-code-review`) для больших долгих проектов | `npx @opengsd/gsd-core@latest --codex --global` (и `--claude --global`) |
-| **[Matt Pocock Skills (`grill-with-docs`, `domain-modeling`)](https://github.com/mattpocock/skills)** | Skills | Глубокое интервью по плану с проверкой кода (`grill-with-docs`) и доменное моделирование | `npx skills@latest add mattpocock/skills` |
-| **[ObsidianDataWeave](https://github.com/howdeploy/ObsidianDataWeave)** | Python pipeline | Долговременная память проектов в виде компилируемой LLM Wiki (Obsidian + FTS5 поиск) | `git clone https://github.com/howdeploy/ObsidianDataWeave.git ~/tools/ObsidianDataWeave` |
-
----
-
-## 5. Веб-ресёрч, парсинг, презентации, видео и фан
+## 3. Опционально / рекомендуем дополнительно (`./install.sh --apply --with-optional`)
 
 | Инструмент и репозиторий | Зачем нужен | Установка / ссылка |
 |---|---|---|
-| **[Crawl4AI](https://github.com/unclecode/crawl4ai)** | Быстрый парсинг сайтов и JS-страниц в чистый Markdown / JSON без галлюцинаций | `pip install crawl4ai` / Docker MCP |
-| **[Exa MCP](https://github.com/exa-labs/exa-mcp-server)** | Точный поисковый MCP по вебу, коду и статьям | Подключение в `config.toml` / `settings.json` |
-| **[researcher (KISA)](https://github.com/howdeploy/kisa-stack/tree/main/skills/researcher)** | Двухрежимный ресёрч (`quick-scan` и `deep-research`) со сверкой первоисточников | Из репозитория `howdeploy/kisa-stack` |
-| **[last30days](https://github.com/mvanhorn/last30days-skill)** | Срез живых обсуждений за последние 30 дней (Reddit, X, YouTube, HN, GitHub) | `git clone https://github.com/mvanhorn/last30days-skill.git` |
-| **[Remotion](https://github.com/remotion-dev/remotion)** | Программная генерация рекламных и продуктовых видеороликов на React | Внутри конкретного видеопроекта (`npx create-video@latest`) |
-| **[TypeSafe AI (`typesafe-ai`)](https://typesafe.ai)** | Типизированные вероятностные проверки смысла (Jev / System One) в коде | По документации `typesafe.ai` |
-| **[MTGA](https://github.com/howdeploy/MTGA)** *(по желанию, по умолчанию выключен)* | Шуточный переключатель стиля ответов в чате (`$mtga on ru` / `$mtga off`), не влияющий на код | `git clone https://github.com/howdeploy/MTGA.git ~/tools/MTGA` |
-
-> **Чего намеренно НЕТ в стеке:** `gstack` (удалён из-за раздувания контекста), `Pencil` и `Agentation` (выключены в пользу прямого headless-браузера / Chrome DevTools MCP и чистых проверок).
+| **[GSD Core](https://github.com/open-gsd/gsd-core)** | Тяжёлый пошаговый конвейер ведения фаз в `.planning/` — **пригодится для больших, долгих проектов** (для обычных задач хватает базового стека) | `npx @opengsd/gsd-core@latest --codex --global` (и `--claude --global`) |
+| **[Refero](https://github.com/referodesign/refero_skill)** · [MCP](https://refero.design/mcp) | Рекомендуем дополнительно (не обязательно): поиск референсов реальных экранов и флоу UI (живой поиск требует платный тариф) | `codex plugin marketplace add referodesign/refero_skill && codex plugin add refero@refero` |
+| **[SL UI Library](https://github.com/SLtowl/sl-ui-library)** | Рекомендация для фронтенда: интеграция реального исходного кода UI-компонентов (HTML/CSS/JS/React/Next.js; Node 22+) | Подключается в конкретный проект по документации репозитория |

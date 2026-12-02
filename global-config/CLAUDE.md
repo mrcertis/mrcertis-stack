@@ -16,7 +16,6 @@ The `@~/.codex/AGENTS.md` import above loads the shared Core rules for all hosts
 | MCP `server.tool` | `mcp__server__tool` |
 | branches `codex/...` | branches `claude/...` |
 | `~/.codex/hooks.json` | `~/.claude/settings.json` (`hooks`, `permissions`) |
-| Wiki compile `--backend codex` | `--backend claude` |
 
 ## Model Ladder & Effort
 

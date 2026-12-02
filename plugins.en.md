@@ -1,65 +1,45 @@
-# Global Skills, Plugins & MCP Catalog (`mrcertis-stack`)
+# Plugins, Skills & MCP Catalog (`mrcertis-stack`)
 
 [🇷🇺 **Русский**](plugins.md) · 🇬🇧 **English**
 
-Complete map of verified tools and skills in **MrCertis Stack**. First-party adapters and orchestration skills ship directly inside this repository; third-party tools install from their official upstream repositories (we never vendor third-party code without permission or bundle private credentials).
+Complete map of the stack's verified tools. The machine-readable manifest lives in [plugins.json](plugins.json) and installs in one command via [`./install.sh --apply`](install.sh) (`./install.sh` for dry-run, `--with-optional` for optional extras, `--only id1,id2` for selective installs). We never vendor third-party binaries or commit API keys.
 
 ---
 
-## 1. Bundled in `mrcertis-stack` (Installed via `install_config.py`)
+## 1. Bundled Inside `mrcertis-stack` (Installed Automatically)
 
-| Component | Path in Repo | Purpose |
+| Component | Path in repo | Purpose |
 |---|---|---|
-| **Global Core + Thin Role Agents** | [global-config/](global-config/) | Shared English `AGENTS.md`, `CLAUDE.md` adapter, and 4 thin role subagents (`planner`, `implementer`, `scout`, `reviewer`) for both Claude Code and Codex |
-| **Antigravity Plugin + Cost Reporter** | [antigravity/](antigravity/) | Auto-splits `AGENTS.md` into `<24 KB` rule files, sets default `Gemini 4 Neon (Medium)` in `settings.json`, bridges hooks, and computes exact token & USD tables including `swarm` workers (`agy-usage-report.py`) |
-| **`carbon-architect`** | [skills/carbon-architect/SKILL.md](skills/carbon-architect/SKILL.md) | Mandatory two-way `swarm` delegation (`Neon` → `Carbon High` for planning & final anti-imitation review; `Carbon` → `neon-implementer` on `Neon Medium` for coding >15 lines or >1 file) |
-| **`stack-start`** | [skills/stack-start/SKILL.md](skills/stack-start/SKILL.md) | Bootstraps new projects: installs local `impeccable`, sets up a lean repo skeleton (`AGENTS.md`, `CURRENT-WORK.md <= 250`, `gate`), and offers optional GSD |
+| **Global Core + Role Agents** | [global-config/](global-config/) | Shared `AGENTS.md`, `CLAUDE.md` adapter, 4 thin agents (`planner`, `implementer`, `scout`, `reviewer`), and MCP templates for all 3 hosts |
+| **Antigravity Plugin + Cost Reporter** | [antigravity/](antigravity/) | `<24 KB` rule chunker, `Gemini 4 Neon (Medium)` CLI default, hook bridge, and token/`$` reporter including `swarm` workers (`agy-usage-report.py`) |
+| **`carbon-architect`** | [skills/carbon-architect/SKILL.md](skills/carbon-architect/SKILL.md) | Mandatory two-way `swarm` ladder (`Neon` → `Carbon High` for plan/review; `Carbon` → `neon-implementer` for coding >15 lines / >1 file) |
+| **`stack-start`** | [skills/stack-start/SKILL.md](skills/stack-start/SKILL.md) | New-project bootstrapper: scaffolds a lean repo skeleton (`AGENTS.md`, `CURRENT-WORK.md <= 250`, `./gate`, `.gitignore`) |
+| **`researcher`** | [skills/researcher/SKILL.md](skills/researcher/SKILL.md) | Source-verified web research (`quick-scan` / `deep-research`) using `Exa` + `Tavily` + `Crawl4AI` |
 
 ---
 
-## 2. Core Foundation (Recommended for Everyone)
+## 2. Core Turnkey Stack (Installed via `./install.sh --apply`)
 
-| Tool & Upstream Repo | Type | Why Use It | Install Command |
+| Tool & Repo | Type | Purpose | Installation / Notes |
 |---|---|---|---|
-| **[Ponytail](https://github.com/DietrichGebert/ponytail)** | Plugin + Hooks (Codex, Claude, Antigravity) | "Lazy senior dev" discipline: smallest complete change after reading existing patterns, never cutting validation or security | Codex: `codex plugin marketplace add DietrichGebert/ponytail --ref v5.2.0 && codex plugin add ponytail@ponytail`<br>Claude: `/plugin marketplace add DietrichGebert/ponytail` → `/plugin install ponytail@ponytail` |
-| **[Z.A.E.B.A.L.](https://github.com/howdeploy/Z.A.E.B.A.L)** | Mandatory Skill + Hook | Self-audit protocol on user frustration/criticism: finds the wrong assumption instead of making excuses | `git clone https://github.com/howdeploy/Z.A.E.B.A.L.git ~/tools/Z.A.E.B.A.L` ([guide](docs/ZAEBAL.md)) |
-| **[Context7](https://github.com/upstash/context7)** | MCP + Skill | Up-to-date library/SDK documentation matched to your lockfile version | See [global-config/mcp.example.toml](global-config/mcp.example.toml) |
-| **[RTK](https://github.com/rtk-ai/rtk)** | CLI | Compresses noisy `git`, `pytest`, and build outputs to save context tokens | Install binary from repo → `rtk init -g --codex` |
-| **[Graphify (`graphifyy`)](https://github.com/Graphify-Labs/graphify)** | CLI + Skill | Persistent AST + semantic knowledge graph per repo (`query`, `path`, `explain`, `update`) | `uv tool install graphifyy && graphify install --platform codex` (or `claude` / `antigravity`) |
+| **[Ponytail](https://github.com/DietrichGebert/ponytail)** | Plugin + hooks | Lazy senior dev mode: minimal complete change after reading existing code, never cutting validation or security | Installed by `./install.sh --apply` (Codex `v5.2.0`; Claude `/plugin install ponytail@ponytail`; trust hooks in `/hooks`) |
+| **[Z.A.E.B.A.L.](https://github.com/howdeploy/Z.A.E.B.A.L)** | Skill + hook | Mandatory honest self-audit when criticism is addressed to the agent | Cloned to `~/tools/Z.A.E.B.A.L`, copied to `~/.zaebal/core` and host skill dirs ([details](docs/ZAEBAL.md)) |
+| **[RTK](https://github.com/rtk-ai/rtk)** | CLI | Compresses noisy `git`/`pytest`/`npm` output to save tokens; compatible with Sky (raw CLI stays available directly) | `brew install rtk` (macOS) + `rtk init -g --codex` / `--agent claude --auto-patch --no-trust-filters` |
+| **[Graphify (`graphifyy`)](https://github.com/Graphify-Labs/graphify)** | CLI + skill | Project knowledge graph (`query`, `path`, `explain`, `update`) on explicit request | `uv tool install graphifyy` + `graphify install --platform codex\|claude\|antigravity` |
+| **[Context7](https://github.com/upstash/context7)** | MCP | Up-to-date library and SDK docs matched to exact versions | `https://mcp.context7.com/mcp` (OAuth via `codex mcp login context7` or `CONTEXT7_API_KEY`) |
+| **[Choirboy Prompt](https://github.com/howdeploy/choirboy-prompt)** | Dossier repo | Loads established team decisions **strictly on demand** | Cloned to `~/tools/choirboy-prompt` **without** running its `install.sh` (no auto-hooks) |
+| **[Crawl4AI](https://github.com/unclecode/crawl4ai)** | CLI (`crwl`) | Fast JS-capable web crawler returning clean Markdown / JSON | `uv tool install --python ">=3.11" crawl4ai` (Chromium: optional `crawl4ai-setup`) |
+| **[Exa](https://github.com/exa-labs/exa-mcp-server) + Tavily MCP** | MCP | Primary web/code search pair for the bundled `researcher` skill | MCP entries merged automatically; export `EXA_API_KEY` and `TAVILY_API_KEY` ([guide](docs/INSTALL.md#exa-и-tavily-mcp-для-researcher)) |
+| **REA (`rea-agents@6.5.0`)** | MCP | Reverse engineering for shipped binaries, packages, and Electron/JS apps when source is unavailable | `npx -y rea-agents@6.5.0 mcp` (requires **Node >= 22.19.0** / 24.11+ / 26+) |
+| **[Craft Anything](https://github.com/storytold/craft-anything)** | CLI + MCP (Rust) | Evidence-backed clean-room inspection & rebuild engine with automated diff checks | Release `v0.6.1` installed to `~/.local/bin/craft-anything-cli` with `SHA256` + `codesign` check + MCP `craft-anything-cli mcp` |
+| **[Matt Pocock Skills](https://github.com/mattpocock/skills)** | 2 skills | Deep code-grounded requirements grilling (`grill-with-docs`) and domain modeling (`domain-modeling`) | Installs **only these 2 skills** (`--skill grill-with-docs --skill domain-modeling`) |
 
 ---
 
-## 3. UI, Frontend Craft & Design Engineering
+## 3. Optional / Recommended Extras (`./install.sh --apply --with-optional`)
 
-| Tool & Upstream Repo | Type | Why Use It | Install Command |
-|---|---|---|---|
-| **[Impeccable](https://github.com/pbakaus/impeccable)** · [docs](https://impeccable.style/docs/) | Project Skill + CLI | Visual hierarchy, UX architecture, responsive polish, anti-AI-slop preflight | Auto-installed per project via `stack-start` or `npx impeccable@latest install` |
-| **[Refero (`refero-design`)](https://github.com/referodesign/refero_skill)** · [MCP](https://refero.design/mcp) | MCP + Skill | Research-first UI design grounded in real product screens and user flows (methodology works free; live MCP search requires paid plan) | `npx skills@latest add referodesign/refero_skill` + MCP `https://api.refero.design/mcp` |
-| **[Emil Design Engineering](https://github.com/emilkowalski/skills)** | Skill (`emil-design-eng`) | Emil Kowalski's craft rules for micro-interactions, motion curves, and tactile UI feel | `npx skills@latest add emilkowalski/skills` |
-| **[21st.dev Registry](https://github.com/21st-dev/21st)** | Skill / MCP | Shared team React component registry | Follow `21st.dev` docs |
-
----
-
-## 4. Optional Project Lifecycle, Domain Modeling & Long-Term Memory
-
-| Tool & Upstream Repo | Type | Why Use It | Install Command |
-|---|---|---|---|
-| **[GSD Core](https://github.com/open-gsd/gsd-core)** | CLI + Skills + Agents | Optional `.planning/` milestone/phase engine (`gsd-new-project`, `gsd-next`, `gsd-code-review`) for large multi-phase products | `npx @opengsd/gsd-core@latest --codex --global` (and `--claude --global`) |
-| **[Matt Pocock Skills (`grill-with-docs`, `domain-modeling`)](https://github.com/mattpocock/skills)** | Skills | Stress-testing plans against actual repo docs/code and building domain models | `npx skills@latest add mattpocock/skills` |
-| **[ObsidianDataWeave](https://github.com/howdeploy/ObsidianDataWeave)** | Python Pipeline | Compiles immutable raw notes into an Obsidian LLM Wiki with FTS5 lexical recall | `git clone https://github.com/howdeploy/ObsidianDataWeave.git ~/tools/ObsidianDataWeave` |
-
----
-
-## 5. Research, Scraping, Video & Extras
-
-| Tool & Upstream Repo | Purpose | Setup / Link |
+| Tool & Repo | Purpose | Installation / Link |
 |---|---|---|
-| **[Crawl4AI](https://github.com/unclecode/crawl4ai)** | Fast LLM-ready web crawling and structured extraction | `pip install crawl4ai` / Docker MCP |
-| **[Exa MCP](https://github.com/exa-labs/exa-mcp-server)** | High-signal web, paper, and code search MCP | Configure in `config.toml` / `settings.json` |
-| **[researcher (KISA)](https://github.com/howdeploy/kisa-stack/tree/main/skills/researcher)** | `quick-scan` and `deep-research` workflows with primary-source verification | Install from `howdeploy/kisa-stack` |
-| **[last30days](https://github.com/mvanhorn/last30days-skill)** | Live sentiment and discussion synthesis from the last 30 days (Reddit, X, YouTube, HN, GitHub) | `git clone https://github.com/mvanhorn/last30days-skill.git` |
-| **[Remotion](https://github.com/remotion-dev/remotion)** | Programmatic React video production | Per video project (`npx create-video@latest`) |
-| **[TypeSafe AI (`typesafe-ai`)](https://typesafe.ai)** | Typed probabilistic common-sense judgments (Jev / System One) | Follow `typesafe.ai` docs |
-| **[MTGA](https://github.com/howdeploy/MTGA)** *(optional, off by default)* | Optional chat persona toggle (`$mtga on` / `$mtga off`); never alters code or commits | `git clone https://github.com/howdeploy/MTGA.git ~/tools/MTGA` |
-
-> **Intentionally excluded:** `gstack` (deprecated due to massive context bloat), `Pencil`, and `Agentation` (disabled in favor of clean headless/DevTools browser checks).
+| **[GSD Core](https://github.com/open-gsd/gsd-core)** | Heavy phase-management workflow (`.planning/`) — **recommended for large, long-running projects** | `npx @opengsd/gsd-core@latest --codex --global` (and `--claude --global`) |
+| **[Refero](https://github.com/referodesign/refero_skill)** · [MCP](https://refero.design/mcp) | Recommended optional UI/product reference search via MCP + `refero-design` skill (live search requires paid plan) | `codex plugin marketplace add referodesign/refero_skill && codex plugin add refero@refero` |
+| **[SL UI Library](https://github.com/SLtowl/sl-ui-library)** | Recommended source-backed UI component library (HTML/CSS/JS/React/Next.js; Node 22+) | Integrate per-project via the upstream repo docs |

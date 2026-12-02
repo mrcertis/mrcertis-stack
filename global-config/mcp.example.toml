@@ -1,4 +1,4 @@
-# Фрагменты для слияния с конфигом Codex, не замена всего config.toml.
+# Фрагменты для слияния с конфигом Codex (`~/.codex/config.toml`), не замена всего файла.
 # Один способ подключения на сервер; существующие записи сохраняйте.
 
 [mcp_servers.context7]
@@ -8,8 +8,26 @@ url = "https://mcp.context7.com/mcp"
 # Для OAuth оставьте эту строку закомментированной и выполните:
 # codex mcp login context7
 
-[mcp_servers.agentation]
+[mcp_servers.exa]
+url = "https://mcp.exa.ai/mcp?tools=web_search_exa,web_search_advanced_exa,web_fetch_exa"
+env_http_headers = { "x-api-key" = "EXA_API_KEY" }
+
+[mcp_servers.tavily]
+url = "https://mcp.tavily.com/mcp/"
+bearer_token_env_var = "TAVILY_API_KEY"
+
+[mcp_servers.rea]
 command = "npx"
-args = ["-y", "agentation-mcp@1.2.0", "server"]
+args = ["-y", "rea-agents@6.5.0", "mcp"]
 startup_timeout_sec = 30
-# Если desktop не видит npx, укажите его абсолютный путь из command -v npx.
+# Требуется Node >= 22.19.0 (или 24.11+ / 26+).
+
+[mcp_servers.craft-anything]
+command = "craft-anything-cli"
+args = ["mcp"]
+startup_timeout_sec = 30
+# Если desktop не видит ~/.local/bin, укажите абсолютный путь к craft-anything-cli.
+
+# Опционально (UI-референсы, для живого поиска нужен платный тариф):
+# [mcp_servers.refero]
+# url = "https://api.refero.design/mcp"

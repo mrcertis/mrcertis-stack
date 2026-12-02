@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "stack": "mrcertis-stack",
+  "bundled_skills": [
+    "stack-start",
+    "carbon-architect",
+    "researcher"
+  ],
+  "core": [
+    {
+      "id": "ponytail",
+      "name": "Ponytail",
+      "repo": "https://github.com/DietrichGebert/ponytail",
+      "ref": "v5.2.0",
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Lazy senior dev mode: minimal complete change after reading existing code, without cutting validation or security."
+    },
+    {
+      "id": "zaebal",
+      "name": "Z.A.E.B.A.L.",
+      "repo": "https://github.com/howdeploy/Z.A.E.B.A.L",
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Mandatory self-audit skill + UserPromptSubmit hook when criticism is addressed to the agent."
+    },
+    {
+      "id": "rtk",
+      "name": "RTK (Rust Token Killer)",
+      "repo": "https://github.com/rtk-ai/rtk",
+      "hosts": ["codex", "claude"],
+      "description": "Compresses noisy CLI output (git, pytest, npm) to save context tokens; native CLI remains available for raw output."
+    },
+    {
+      "id": "graphify",
+      "name": "Graphify",
+      "repo": "https://github.com/Graphify-Labs/graphify",
+      "package": "graphifyy",
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Source-backed project knowledge graph (query, path, explain, update) on explicit request."
+    },
+    {
+      "id": "context7",
+      "name": "Context7 MCP",
+      "repo": "https://github.com/upstash/context7",
+      "mcp_url": "https://mcp.context7.com/mcp",
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Up-to-date library, framework, and SDK documentation via MCP."
+    },
+    {
+      "id": "choirboy-prompt",
+      "name": "Choirboy Prompt",
+      "repo": "https://github.com/howdeploy/choirboy-prompt",
+      "hosts": ["codex", "claude", "antigravity"],
+      "on_demand_only": true,
+      "description": "Established team decisions and project dossiers loaded strictly on demand (cloned without auto-hooks)."
+    },
+    {
+      "id": "crawl4ai",
+      "name": "Crawl4AI",
+      "repo": "https://github.com/unclecode/crawl4ai",
+      "package": "crawl4ai",
+      "python_requires": ">=3.11",
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Fast JS-capable web crawler returning clean Markdown/JSON for research."
+    },
+    {
+      "id": "exa",
+      "name": "Exa + Tavily Research MCP",
+      "repo": "https://github.com/exa-labs/exa-mcp-server",
+      "mcp_url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_search_advanced_exa,web_fetch_exa",
+      "tavily_mcp_url": "https://mcp.tavily.com/mcp/",
+      "env_vars": ["EXA_API_KEY", "TAVILY_API_KEY"],
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Primary web/code search MCPs paired with the bundled researcher skill."
+    },
+    {
+      "id": "rea",
+      "name": "REA (Reverse Engineer Anything)",
+      "npm_package": "rea-agents@6.5.0",
+      "node_min": "22.19.0",
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Reverse engineering MCP for shipped binaries, packages, Electron/JS apps, and runtimes."
+    },
+    {
+      "id": "craft-anything",
+      "name": "Craft Anything",
+      "repo": "https://github.com/storytold/craft-anything",
+      "version": "0.6.1",
+      "assets": {
+        "macos_universal": {
+          "filename": "craft-anything-cli-0.6.1-macos-universal.zip",
+          "url": "https://github.com/storytold/craft-anything/releases/download/v0.6.1/craft-anything-cli-0.6.1-macos-universal.zip",
+          "sha256": "ddbae05f52a5526e149f656b0b44cf73a60ad9ec0a33d718f330bf231b988c2f"
+        },
+        "linux_x86_64": {
+          "filename": "craft-anything-0.6.1-linux-x86_64.tar.gz",
+          "url": "https://github.com/storytold/craft-anything/releases/download/v0.6.1/craft-anything-0.6.1-linux-x86_64.tar.gz",
+          "sha256": "83ec0730c9117f399122b315c63ed4c3a8d31ac55bddd74cb8b33cd2f76ef704"
+        },
+        "linux_aarch64": {
+          "filename": "craft-anything-0.6.1-linux-aarch64.tar.gz",
+          "url": "https://github.com/storytold/craft-anything/releases/download/v0.6.1/craft-anything-0.6.1-linux-aarch64.tar.gz",
+          "sha256": "b4255ac806e2a598b9fc6dba4e8ed2190e49baafd2f68dd7e037f3294e472941"
+        }
+      },
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Open-source clean-room inspection & rebuild engine in Rust (CLI + MCP)."
+    },
+    {
+      "id": "mattpocock-skills",
+      "name": "Matt Pocock (grill-with-docs + domain-modeling)",
+      "repo": "https://github.com/mattpocock/skills",
+      "skills": ["grill-with-docs", "domain-modeling"],
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Deep requirements grilling against real code and domain modeling (only these 2 skills, never the full bundle)."
+    }
+  ],
+  "optional": [
+    {
+      "id": "gsd-core",
+      "name": "GSD Core",
+      "repo": "https://github.com/open-gsd/gsd-core",
+      "npm_package": "@opengsd/gsd-core@latest",
+      "hosts": ["codex", "claude"],
+      "description": "Optional heavy phase-management workflow (.planning/) recommended for large, multi-phase projects."
+    },
+    {
+      "id": "refero",
+      "name": "Refero",
+      "repo": "https://github.com/referodesign/refero_skill",
+      "mcp_url": "https://api.refero.design/mcp",
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Optional UI/product screen & flow reference research via MCP + refero-design skill (live search requires a paid plan)."
+    },
+    {
+      "id": "sl-ui-library",
+      "name": "SL UI Library",
+      "repo": "https://github.com/SLtowl/sl-ui-library",
+      "node_min": "22.0.0",
+      "hosts": ["codex", "claude", "antigravity"],
+      "description": "Recommended source-backed UI component library (HTML/CSS/JS/React/Next.js) integrated from real library source."
+    }
+  ]
+}

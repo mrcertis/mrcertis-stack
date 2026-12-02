@@ -12,14 +12,25 @@ A battle-tested global configuration, thin role-based subagent suite, anti-imita
 
 ## One-Prompt Quick Start (Paste to Your Agent)
 
-1. Make sure `git`, `node` (LTS), `python3` (3.11+ recommended), `uv`, and at least one host (**Codex**, **Claude Code**, or **Antigravity**) are installed.
-2. Send this single message to your agent:
+1. Make sure `git`, `node` (`22.19+` / `24.11+` / `26+`), `python3` (3.9+, 3.11+ recommended), `uv`, and at least one host (**Codex**, **Claude Code**, or **Antigravity**) are installed.
+2. Option A — **Turnkey 1-command install**:
 
-```text
-Install and configure https://github.com/mrcertis/mrcertis-stack for me: read docs/AGENT-SETUP.md in the repository, back up my existing configs, configure my active hosts (Codex / Claude Code / Antigravity), and verify the setup.
+```bash
+git clone https://github.com/mrcertis/mrcertis-stack.git ~/tools/mrcertis-stack
+cd ~/tools/mrcertis-stack
+./install.sh          # safe dry-run preview
+./install.sh --apply  # installs configs, agents, hooks & core plugins from plugins.json
 ```
 
-Your agent will clone the repo into `~/tools/mrcertis-stack` (outside iCloud/OneDrive!), create a `0700` private backup of your existing files, install the global rules, thin role subagents, and hooks, walk you through optional global skills from [plugins.en.md](plugins.en.md), and verify everything.
+*(Add optional `GSD Core`, `Refero`, `SL UI Library`: `./install.sh --apply --with-optional`.)*
+
+3. Option B — **One-prompt install via your agent**:
+
+```text
+Install and configure https://github.com/mrcertis/mrcertis-stack for me: read docs/AGENT-SETUP.md in the repository, back up my existing configs, run ./install.sh --apply for my active hosts (Codex / Claude Code / Antigravity), and verify the setup.
+```
+
+Your agent will clone the repo into `~/tools/mrcertis-stack` (outside iCloud/OneDrive!), create a `0700` private backup of your existing files, install the global rules, thin role subagents, hooks, bundled skills (`stack-start`, `carbon-architect`, `researcher`), and core plugins from [plugins.json](plugins.json) / [plugins.en.md](plugins.en.md).
 
 - **Agent Setup Runbook:** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) ([Russian version](docs/AGENT-SETUP.ru.md))
 - ** Architecture & Why It Works:** [docs/EXPLAINER.en.md](docs/EXPLAINER.en.md) ([Russian version](docs/EXPLAINER.md))
@@ -50,13 +61,14 @@ Your agent will clone the repo into `~/tools/mrcertis-stack` (outside iCloud/One
 
 | Path | Purpose |
 |---|---|
+| [install.sh](install.sh) + [plugins.json](plugins.json) | Turnkey one-command installer (configs + core plugins/CLI/MCP; dry-run by default) |
 | [global-config/AGENTS.md](global-config/AGENTS.md) | Shared Core rules for all hosts (token-lean English) |
 | [global-config/CLAUDE.md](global-config/CLAUDE.md) + `claude-agents/` | Claude Code host adapter + 4 thin role agents (`planner`, `implementer`, `scout`, `reviewer`) |
 | `global-config/codex-agents/` | 4 thin Codex TOML role agents (`Astra`, `Sol`, `Reserve`) |
 | `antigravity/` + [carbon-architect](skills/carbon-architect/SKILL.md) | Antigravity plugin (`<24 KB` rule splitter, hooks bridge, `Carbon` swarm skill, and `$` cost reporter `agy-usage-report.py`) |
-| [skills/stack-start](skills/stack-start/SKILL.md) | New-project bootstrapper (local Impeccable + lean repo skeleton + optional GSD) |
-| [plugins.en.md](plugins.en.md) / [plugins.md](plugins.md) | Curated catalog of global skills, plugins, and MCP servers with GitHub links |
+| [skills/stack-start](skills/stack-start/SKILL.md) + [skills/researcher](skills/researcher/SKILL.md) | New-project skeleton bootstrapper (`AGENTS.md`, `CURRENT-WORK.md`, `./gate`) and web research (`Exa` + `Tavily` + `Crawl4AI`) |
+| [plugins.en.md](plugins.en.md) / [plugins.md](plugins.md) | Curated catalog of core & optional plugins, skills, and MCP servers with GitHub links |
 | [docs/EXPLAINER.en.md](docs/EXPLAINER.en.md) / [EXPLAINER.md](docs/EXPLAINER.md) | Plain-language team explainer with real token/latency benchmarks |
-| [scripts/install_config.py](scripts/install_config.py) | Safe multi-host installer (dry-run by default + `0700` private backups) |
+| [scripts/install_config.py](scripts/install_config.py) + [install_plugins.py](scripts/install_plugins.py) | Modular config & plugin installers (dry-run by default + `0700` private backups) |
 
 Licensed under [MIT](LICENSE); third-party credits and licenses are listed in [NOTICE.md](NOTICE.md).

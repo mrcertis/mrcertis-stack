@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("installer", ROOT / "scripts/install_config.py")
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
+plugins_spec = importlib.util.spec_from_file_location("install_plugins", ROOT / "scripts/install_plugins.py")
+install_plugins = importlib.util.module_from_spec(plugins_spec)
+plugins_spec.loader.exec_module(install_plugins)
 start_spec = importlib.util.spec_from_file_location("prepare", ROOT / "skills/stack-start/scripts/prepare_project.py")
 prepare = importlib.util.module_from_spec(start_spec)
 start_spec.loader.exec_module(prepare)
@@ -25,10 +28,9 @@ class InstallTests(unittest.TestCase):
         self.home = Path(self.temp.name).resolve() / "codex home"
         self.home.mkdir()
         self.tools = Path(self.temp.name) / "Tools"
-        self.wiki = Path(self.temp.name) / "LLM Wiki"
 
     def install(self, apply=True, claude_home=None, antigravity_home=None):
-        installer.install(self.home, self.tools, self.wiki, apply=apply,
+        installer.install(self.home, self.tools, apply=apply,
                           claude_home=claude_home, antigravity_home=antigravity_home)
 
     def test_replace_preserve_backup_idempotency_and_codex_agents(self):
@@ -43,8 +45,8 @@ class InstallTests(unittest.TestCase):
         self.install()
         agents = (self.home / "AGENTS.md").read_text()
         self.assertNotIn("Old unique instruction", agents)
-        self.assertNotIn("<WIKI_ROOT>", agents)
-        self.assertIn(str(self.wiki), agents)
+        self.assertNotIn("<TOOLS_ROOT>", agents)
+        self.assertIn(str(self.tools), agents)
         self.assertIn("Thin Orchestrator", agents)
         self.assertIn("Anti-Imitation Locks", agents)
         for role in ("planner", "implementer", "scout", "reviewer"):
@@ -60,13 +62,14 @@ class InstallTests(unittest.TestCase):
                                 text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(output.stdout)["hookSpecificOutput"]["hookEventName"], "SessionStart")
         self.assertTrue((self.home / "skills/stack-start/scripts/prepare_project.py").is_file())
+        self.assertTrue((self.home / "skills/researcher/SKILL.md").is_file())
         self.install()
         self.assertEqual(hooks, json.loads((self.home / "hooks.json").read_text()))
         backups = list((self.home / "stack-backups").iterdir())
         self.assertEqual(len(backups), 1)
         self.assertEqual((backups[0] / "0-AGENTS.md").read_text(), "Old unique instruction")
 
-    def test_claude_and_antigravity_install(self):
+    def test_claude_and_antigravity_install_with_researcher(self):
         claude = Path(self.temp.name).resolve() / "claude home"
         agy = Path(self.temp.name).resolve() / "gemini home"
         claude.mkdir()
@@ -77,10 +80,12 @@ class InstallTests(unittest.TestCase):
         text = (claude / "CLAUDE.md").read_text()
         self.assertTrue(text.startswith("# My own rules\n"))
         self.assertEqual(text.count(f"@{self.home}/AGENTS.md"), 1)
+        self.assertTrue((claude / "skills/researcher/SKILL.md").is_file())
         for role in ("planner", "implementer", "scout", "reviewer"):
             self.assertTrue((claude / f"agents/{role}.md").is_file())
         plugin_dir = agy / "config/plugins/mrcertis-stack"
         self.assertTrue((plugin_dir / "skills/carbon-architect/SKILL.md").is_file())
+        self.assertTrue((plugin_dir / "skills/researcher/SKILL.md").is_file())
         self.assertTrue((plugin_dir / "rules/01-agents.md").is_file())
         self.assertLessEqual(len((plugin_dir / "rules/01-agents.md").read_bytes()), 24_000)
         usage_proc = subprocess.run(
@@ -124,22 +129,71 @@ class InstallTests(unittest.TestCase):
             else:
                 self.assertEqual(data["hookSpecificOutput"]["hookEventName"], event)
 
-    def test_mtga_block_survives_replacement(self):
-        block = "<!-- MTGA:BEGIN lang=ru -->\nstyle\n<!-- MTGA:END -->"
-        (self.home / "AGENTS.md").write_text(f"Old instruction\n\n{block}\n")
-        self.install()
-        agents = (self.home / "AGENTS.md").read_text()
-        self.assertIn(block, agents)
+    def test_project_preparation_scaffolds_lean_skeleton_idempotently(self):
+        proj = Path(self.temp.name).resolve() / "new-app"
+        proj.mkdir()
+        (proj / "AGENTS.md").write_text("Custom rules\n", encoding="utf-8")
+        created = prepare.prepare(proj)
+        self.assertEqual((proj / "AGENTS.md").read_text(encoding="utf-8"), "Custom rules\n")
+        self.assertTrue((proj / "CURRENT-WORK.md").is_file())
+        self.assertTrue((proj / "gate").is_file())
+        self.assertIn(".claude/worktrees/", (proj / ".gitignore").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(created), 3)
+        # Second run is a no-op
+        self.assertEqual(prepare.prepare(proj), [])
 
-    def test_project_preparation_preserves_installed_skill(self):
-        for host, folder in prepare.SKILL_DIRS.items():
-            skill = self.home / folder / "impeccable/SKILL.md"
-            skill.parent.mkdir(parents=True, exist_ok=True)
-            skill.write_text("existing content")
-            with patch.object(prepare.subprocess, "run") as run:
-                prepare.prepare(self.home, host)
-                run.assert_not_called()
-            self.assertEqual(skill.read_text(), "existing content")
+    def test_plugins_manifest_and_dry_run_installer(self):
+        manifest = install_plugins.load_manifest()
+        core_ids = {e["id"] for e in manifest["core"]}
+        opt_ids = {e["id"] for e in manifest["optional"]}
+        self.assertTrue({"ponytail", "zaebal", "rtk", "graphify", "context7", "choirboy-prompt",
+                         "crawl4ai", "exa", "rea", "craft-anything", "mattpocock-skills"}.issubset(core_ids))
+        self.assertEqual(opt_ids, {"gsd-core", "refero", "sl-ui-library"})
+        buf = io.StringIO()
+        with patch.object(install_plugins.subprocess, "run") as mock_run, redirect_stdout(buf):
+            rc = install_plugins.main([
+                "--codex-home", str(self.home),
+                "--tools-root", str(self.tools),
+                "--only", "ponytail,craft-anything,mattpocock-skills",
+            ])
+        self.assertEqual(rc, 0)
+        mock_run.assert_not_called()
+        self.assertIn("DRY RUN", buf.getvalue())
+
+    def test_mcp_backup_preserves_first_snapshot_and_sha256_fail_closed(self):
+        cfg = Path(self.temp.name).resolve() / "mcp_config.json"
+        initial = {"mcpServers": {"existing": {"url": "https://example.com"}}}
+        cfg.write_text(json.dumps(initial, indent=2) + "\n", encoding="utf-8")
+        backup_root = self.home / "stack-backups" / "plugins-test"
+
+        install_plugins.merge_json_mcp(cfg, {"a": {"url": "https://a.example"}}, apply=True, backup_root=backup_root)
+        install_plugins.merge_json_mcp(cfg, {"b": {"url": "https://b.example"}}, apply=True, backup_root=backup_root)
+
+        updated = json.loads(cfg.read_text(encoding="utf-8"))
+        self.assertEqual(set(updated["mcpServers"]), {"existing", "a", "b"})
+        backup_files = list(backup_root.iterdir())
+        self.assertEqual(len(backup_files), 1)
+        self.assertEqual(json.loads(backup_files[0].read_text(encoding="utf-8")), initial)
+
+        # Verify craft-anything fails closed on missing or mismatched SHA256
+        bad_entry = {
+            "repo": "https://example.com/repo",
+            "assets": {
+                "macos_universal": {"filename": "fake.zip", "url": "https://example.com/fake.zip", "sha256": "0" * 64},
+                "linux_x86_64": {"filename": "fake.tar.gz", "url": "https://example.com/fake.tar.gz", "sha256": ""},
+                "linux_aarch64": {"filename": "fake.tar.gz", "url": "https://example.com/fake.tar.gz", "sha256": ""},
+            },
+        }
+        fake_home = Path(self.temp.name).resolve() / "fake-home"
+        fake_home.mkdir()
+        def fake_retrieve(_url, dst):
+            Path(dst).write_bytes(b"tampered-payload")
+        with patch.object(install_plugins.Path, "home", return_value=fake_home), \
+             patch.object(install_plugins.platform, "system", return_value="Darwin"), \
+             patch.object(install_plugins.urllib.request, "urlretrieve", side_effect=fake_retrieve):
+            with self.assertRaises(RuntimeError) as ctx:
+                install_plugins.install_craft_anything(bad_entry, apply=True)
+            self.assertIn("SHA256 mismatch", str(ctx.exception))
 
     def test_antigravity_settings_preserves_existing_keys_and_sets_default_model(self):
         agy = Path(self.temp.name).resolve() / "gemini home"

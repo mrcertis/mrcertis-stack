@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Validate the public mrcertis-stack distribution without reading user configs."""
 
+from __future__ import annotations
+
+import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -16,6 +20,8 @@ EXPECTED = {
     "README.md",
     "README.en.md",
     "AGENTS.md",
+    "install.sh",
+    "plugins.json",
     "plugins.md",
     "plugins.en.md",
     "NOTICE.md",
@@ -26,6 +32,8 @@ EXPECTED = {
     "global-config/CLAUDE.md",
     "global-config/PROJECTS.example.md",
     "global-config/mcp.example.toml",
+    "global-config/mcp.claude.example.json",
+    "global-config/mcp.antigravity.example.json",
     "global-config/claude-agents/planner.md",
     "global-config/claude-agents/implementer.md",
     "global-config/claude-agents/scout.md",
@@ -42,8 +50,10 @@ EXPECTED = {
     "antigravity/rules/99-host-antigravity.md",
     "hooks/stack-context.py",
     "scripts/install_config.py",
+    "scripts/install_plugins.py",
     "scripts/validate.py",
     "skills/carbon-architect/SKILL.md",
+    "skills/researcher/SKILL.md",
     "skills/stack-start/SKILL.md",
     "skills/stack-start/scripts/prepare_project.py",
     "tests/test_install.py",
@@ -62,6 +72,12 @@ EXPECTED = {
     "docs/UPGRADE.md",
 }
 
+REMOVED_TOOLS_RE = re.compile(
+    r"impeccable|emil-design-eng|emilkowalski|deploychan|obsidiandataweave|"
+    r"last30days|\bmtga\b|agentation|typesafe|skills/engineering/code-review",
+    re.I,
+)
+
 errors = []
 for name in sorted(EXPECTED):
     path = ROOT / name
@@ -69,6 +85,8 @@ for name in sorted(EXPECTED):
         errors.append(f"Missing: {name}")
         continue
     content = path.read_text(encoding="utf-8")
+    if name in ("install.sh", "scripts/install_plugins.py") and not os.access(path, os.X_OK):
+        errors.append(f"Not executable: {name}")
     if name.endswith(".md"):
         for target in re.findall(r"\]\(([^)]+)\)", content):
             if target.startswith(("https://", "http://", "#", "mailto:", "file://", "conversation://")):
@@ -76,11 +94,20 @@ for name in sorted(EXPECTED):
             relative = unquote(target.split("#", 1)[0]).strip()
             if relative and not (path.parent / relative).exists():
                 errors.append(f"Broken local link in {name}: {target}")
+    if name.endswith(".json"):
+        try:
+            json.loads(content)
+        except Exception as exc:
+            errors.append(f"Invalid JSON in {name}: {exc}")
     if name.endswith(".toml") and tomllib is not None:
         try:
             tomllib.loads(content)
         except Exception as exc:
             errors.append(f"Invalid TOML in {name}: {exc}")
+    if name not in ("scripts/validate.py", "CHANGELOG.md"):
+        m = REMOVED_TOOLS_RE.search(content)
+        if m:
+            errors.append(f"Removed tool reference in {name}: matched {m.group(0)!r}")
     if name != "scripts/validate.py":
         for pattern in (
             r"/Users/[^/\s<>]+/",
@@ -104,4 +131,5 @@ for path in ROOT.rglob("*"):
 if errors:
     print("\n".join(errors), file=sys.stderr)
     sys.exit(1)
-print(f"PASS: {len(EXPECTED)} public files; local links, TOML and disclosure checks")
+toml_label = "TOML" if tomllib is not None else "TOML (skipped on Python <3.11)"
+print(f"PASS: {len(EXPECTED)} public files; links, JSON, {toml_label}, removed-tools and disclosure checks")
