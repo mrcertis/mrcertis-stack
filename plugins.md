@@ -11,8 +11,8 @@
 | Компонент | Где в репо | Для чего |
 |---|---|---|
 | **Global Core + Role Agents** | [global-config/](global-config/) | Единый `AGENTS.md`, адаптер `CLAUDE.md` и по 4 тонких агента (`planner`, `implementer`, `scout`, `reviewer`) для Claude Code и Codex |
-| **Antigravity Plugin + Cost Reporter** | [antigravity/](antigravity/) | Автонарезка правил `<24 KB`, мост хуков и точный подсчёт токенов и `$` (`agy-usage-report.py`) |
-| **`carbon-architect`** | [skills/carbon-architect/SKILL.md](skills/carbon-architect/SKILL.md) | Автоматический вызов `Gemini 4 Carbon (High)` через `swarm` на этапах плана и финальной анти-имитационной приёмки (когда в шапке `Neon`) |
+| **Antigravity Plugin + Cost Reporter** | [antigravity/](antigravity/) | Автонарезка правил `<24 KB`, дефолт `Gemini 4 Neon (Medium)` в `settings.json`, мост хуков и подсчёт токенов/`$` включая воркеров `swarm` (`agy-usage-report.py`) |
+| **`carbon-architect`** | [skills/carbon-architect/SKILL.md](skills/carbon-architect/SKILL.md) | Обязательная двусторонняя `swarm`-лестница (`Neon` → `Carbon High` на плане и приёмке; `Carbon` → `neon-implementer` на `Neon Medium` для кодинга >15 строк / >1 файла) |
 | **`stack-start`** | [skills/stack-start/SKILL.md](skills/stack-start/SKILL.md) | Быстрый старт нового проекта: ставит локально Impeccable, создаёт чистый каркас репо (`AGENTS.md`, `CURRENT-WORK.md <= 250`, `gate`) и предлагает GSD при желании |
 
 ---

@@ -52,7 +52,7 @@ python3 scripts/install_config.py \
 - Сохранит приватный бэкап с правами `0700` в `~/.codex/stack-backups/<timestamp>/`;
 - Поставит английское ядро `AGENTS.md` (подставив реальные пути и сохранив блок `MTGA`, если он был), хук `stack-context.py`, скилл `stack-start` и 4 тонких агента Codex (`planner`, `implementer`, `scout`, `reviewer`);
 - В Claude Code подключит `@~/.codex/AGENTS.md` в `~/.claude/CLAUDE.md` и поставит 4 тонких агента (`~/.claude/agents/*.md` без 30 КБ балласта скиллов);
-- В Antigravity поставит плагин `~/.gemini/config/plugins/mrcertis-stack/` (нарезка правил `<24 KB`, хуки, скилл `carbon-architect` для вызова Carbon через `swarm` и отчёт стоимости `agy-usage-report.py`).
+- В Antigravity поставит плагин `~/.gemini/config/plugins/mrcertis-stack/` (нарезка правил `<24 KB`, хуки, скилл `carbon-architect` с двусторонней `swarm`-лестницей `Neon ↔ Carbon` и отчёт стоимости `agy-usage-report.py` с учётом воркеров `swarm`) и пропишет дефолтную модель `"Gemini 4 Neon (Medium)"` в `~/.gemini/antigravity-cli/settings.json` с сохранением всех остальных ключей и бэкапом.
 
 ---
 

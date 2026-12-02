@@ -39,11 +39,11 @@
 | Этап | Antigravity (Gemini 4) | Claude Code | Codex |
 |---|---|---|---|
 | **1. Архитектура, План и Ревью плана** | **Gemini 4 Carbon (`high`)** через скилл `carbon-architect` (`swarm` + `kill`) | **Fable 5.2 (`high`)** (`planner`) | **GPT-6.2-Astra (`high`)** (`planner`) |
-| **2. Обычный чат и кодинг по договору** | **Gemini 4 Neon** (`Model="inherit"`) | **Opus 5.5 (`medium`)** / **Sonnet 5.5** (`implementer`) | **GPT-6.2-Sol (`high`)** (`implementer`) |
-| **3. Разведка и мелкие помощники** | **Gemini 4 Hydrogen** — строго `Model="flash"` | **Sonnet 5.5** (`scout`; Haiku отключён) | **GPT-Reserve** (`scout`) |
+| **2. Обычный чат и кодинг по договору** | **Gemini 4 Neon (`Medium`)** (дефолт CLI; из `Carbon` кодинг >15 строк / >1 файла обязательно уходит в `neon-implementer` через `swarm`) | **Opus 5.5 (`medium`)** / **Sonnet 5.5** (`implementer`) | **GPT-6.2-Sol (`high`)** (`implementer`) |
+| **3. Разведка и мелкие помощники** | **Gemini 4 Hydrogen** — строго `Model="flash"` во всех режимах | **Sonnet 5.5** (`scout`; Haiku отключён) | **GPT-Reserve** (`scout`) |
 | **4. Финальная анти-имитационная приёмка** | **Gemini 4 Carbon (`high`)** (`carbon-reviewer` через `swarm`) | **Opus 5.5 (`high`)** (`reviewer`) | **GPT-6.2-Astra (`high`)** (`reviewer`) |
 
-> **Важная защита в Antigravity:** мы никогда не ставим `Model="pro"` ради экономии на рядовых задачах (только `Model="flash"`), чтобы при обновлении привязок в Antigravity рядовые задачи случайно не улетели в дорогой Carbon. А для настоящего Carbon скилл [`carbon-architect`](../skills/carbon-architect/SKILL.md) штатно вызывает в `swarm` модель `gemini-4-carbon-high` ровно на этап плана и финальной приёмки и сразу выключает её (`kill`).
+> **Важная защита в Antigravity:** мы никогда не ставим `Model="pro"` ради экономии на рядовых задачах (разведка во всех режимах идёт строго через `Model="flash"` `Hydrogen`), чтобы при обновлении привязок в Antigravity рядовые задачи случайно не улетели в дорогой Carbon. Скилл [`carbon-architect`](../skills/carbon-architect/SKILL.md) держит обязательную двустороннюю `swarm`-лестницу: из `Neon (Medium)` вызывает `gemini-4-carbon-high` ровно на план и приёмку (+ `kill`), а если главный чат на `Carbon` — обязательно отдаёт кодинг (>15 строк / >1 файла) в `neon-implementer` (`gemini-4-neon-medium`) и гасит воркера после приёмки. Отчёт `agy-usage-report.py` учитывает всех воркеров `swarm`.
 
 ### Механизм 4. Четыре замка «Анти-имитация»
 1. **Чужие тесты под замком:** существующие тесты, `gate`-скрипты и правила не входят в `Write Scope` воркера — подкрутить тест под баг нельзя.

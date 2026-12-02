@@ -25,19 +25,20 @@ Whenever `~/.codex/AGENTS.md` is updated, re-sync the Antigravity rule chunks wi
 python3 ~/.gemini/config/plugins/mrcertis-stack/sync-from-codex.py
 ```
 
-## Thin Orchestrator, Model Ladder & 4x Quota Guard
+## Thin Orchestrator, Mandatory Two-Way Model Ladder & 4x Quota Guard
 
+- **Default CLI model:** `Gemini 4 Neon (Medium)` (`gemini-4-neon-medium`, set in `~/.gemini/antigravity-cli/settings.json`).
 - **Never** create custom subagents (`define_subagent`) or pass `--agent` in `agy` CLI — custom agents drain Gemini quota 4x faster. Use only built-in subagents (`self`, `research`, `image-generator`) and native `swarm` via the `carbon-architect` skill.
 - **Strict `Model` alias rules in `invoke_subagent` and `run_workflow`:**
   - `Model="flash_lite"` → pure mechanical tasks only (JSON schema validation, formatting, literal grep).
-  - `Model="flash"` (`Gemini 4 Hydrogen`) → **sole allowed economy tier** for codebase/docs scouting (`research`), fact gathering, triage, and simple isolated helpers.
-  - `Model="inherit"` → active main chat model (recommended default: **`Gemini 4 Neon`** for everyday orchestration and Sky contract coding).
+  - `Model="flash"` (`Gemini 4 Hydrogen`) → **MANDATORY in ALL modes** (whether Main is `Neon`, `Hydrogen`, or `Carbon`) for codebase/docs scouting (`research`), fact gathering, triage, and simple isolated helpers. Never use Main or `Model="inherit"` for broad scouting.
+  - `Model="inherit"` → active main chat model (recommended default: **`Gemini 4 Neon (Medium)`** for everyday orchestration and bounded Sky contract coding).
   - **`Model="pro"` is STRICTLY FORBIDDEN as a cost-saving tier or on routine tasks:** once Antigravity maps `"pro"` to flagship `Carbon`, routine `"pro"` calls would cause severe subscription/cost drain.
-- **Architecture, Planning & Final Review — always `Gemini 4 Carbon (High)` via `carbon-architect`:**
-  - Whenever the main chat runs on **`Gemini 4 Neon`** (or `Hydrogen`), read the **`carbon-architect` skill** for any non-trivial feature, refactor, or bugfix and spawn a targeted read-only `gemini-4-carbon-high` worker via `swarm` (terminating it via `kill` right after reading its response) at two mandatory gates:
+- **Mandatory Two-Way `swarm` Ladder via `carbon-architect`:**
+  - **When Main is `Gemini 4 Neon` (or `Hydrogen`):** for any non-trivial feature, refactor, or bugfix, you **MUST** read the `carbon-architect` skill and spawn a read-only `gemini-4-carbon-high` worker via `swarm` (terminating it via `kill` right after reading its response) at two mandatory gates:
     1. **Pre-code (`carbon-architect`):** system architecture, decomposition into Sky Task Contracts, and plan flaw hunting.
     2. **Post-gate acceptance (`carbon-reviewer`):** strictly **after** mechanical tests/`gate` exit `0` and `git diff --name-only` matches `Write Scope` — audits the diff and all **4 Anti-Imitation Locks** (unchanged tests/gates, zero ad-hoc bypass scripts, physical `run_id`/`sha256` provenance on disk, zero `skip`/`except: pass`/stubs).
-  - If the main chat is already set to **`Gemini 4 Carbon`**, plan and review directly in main (`inherit`), delegate scouting to `Model="flash"`, and optionally offload multi-file Sky contract coding to `gemini-4-neon-medium` via `carbon-architect`.
+  - **When Main is `Gemini 4 Carbon`:** plan and perform final acceptance directly in Main (`inherit`), keep ALL scouting on `Model="flash"` (`Hydrogen`), and **NEVER write >15 lines or edit >1 file directly in Main or via `Model="inherit"`** — you **MUST** read the `carbon-architect` skill and offload bounded Sky Task Contracts to `neon-implementer` (`model="gemini-4-neon-medium"`) via `swarm` (+ `kill` right after landing/verifying its work).
 
 ## Mandatory Post-Task Time, Token & USD Cost Report
 

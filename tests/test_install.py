@@ -1,10 +1,12 @@
 import importlib.util
+import io
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -138,6 +140,92 @@ class InstallTests(unittest.TestCase):
                 prepare.prepare(self.home, host)
                 run.assert_not_called()
             self.assertEqual(skill.read_text(), "existing content")
+
+    def test_antigravity_settings_preserves_existing_keys_and_sets_default_model(self):
+        agy = Path(self.temp.name).resolve() / "gemini home"
+        settings_path = agy / "antigravity-cli/settings.json"
+        settings_path.parent.mkdir(parents=True)
+        original = {"theme": "dark", "model": "Gemini 4 Carbon (High)", "nested": {"keep": True}}
+        settings_path.write_text(json.dumps(original, indent=2) + "\n", encoding="utf-8")
+
+        self.install(apply=True, antigravity_home=agy)
+        updated = json.loads(settings_path.read_text(encoding="utf-8"))
+        self.assertEqual(updated["model"], "Gemini 4 Neon (Medium)")
+        self.assertEqual(updated["theme"], "dark")
+        self.assertEqual(updated["nested"], {"keep": True})
+
+        backups = list((self.home / "stack-backups").iterdir())
+        self.assertEqual(len(backups), 1)
+        manifest = json.loads((backups[0] / "manifest.json").read_text(encoding="utf-8"))
+        settings_entries = [m for m in manifest if m["target"] == str(settings_path)]
+        self.assertEqual(len(settings_entries), 1)
+        self.assertTrue(settings_entries[0]["existed"])
+        backed_up = json.loads((backups[0] / settings_entries[0]["backup"]).read_text(encoding="utf-8"))
+        self.assertEqual(backed_up, original)
+
+        # Idempotent on second run (no new backup)
+        self.install(apply=True, antigravity_home=agy)
+        self.assertEqual(len(list((self.home / "stack-backups").iterdir())), 1)
+
+    def test_agy_usage_report_counts_swarm_members_child(self):
+        usage_spec = importlib.util.spec_from_file_location("agy_usage", ROOT / "antigravity/scripts/agy-usage-report.py")
+        usage = importlib.util.module_from_spec(usage_spec)
+        usage_spec.loader.exec_module(usage)
+
+        brain = Path(self.temp.name).resolve() / "brain"
+        root_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        worker_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+        (brain / root_id / ".system_generated" / "logs").mkdir(parents=True)
+        (brain / root_id / ".system_generated" / "swarm").mkdir(parents=True)
+        (brain / worker_id / ".system_generated" / "logs").mkdir(parents=True)
+
+        (brain / root_id / ".system_generated" / "logs" / "transcript.jsonl").write_text(
+            json.dumps({
+                "created_at": "2026-12-02T12:00:00Z",
+                "model": "gemini-4-carbon-high",
+                "input_tokens": 10_000,
+                "output_tokens": 1_000,
+                "cache_read_tokens": 5_000,
+            }) + "\n",
+            encoding="utf-8",
+        )
+        (brain / worker_id / ".system_generated" / "logs" / "transcript.jsonl").write_text(
+            json.dumps({
+                "created_at": "2026-12-02T12:00:10Z",
+                "model": "gemini-4-neon-medium",
+                "input_tokens": 20_000,
+                "output_tokens": 2_000,
+                "cache_read_tokens": 10_000,
+            }) + "\n",
+            encoding="utf-8",
+        )
+        (brain / root_id / ".system_generated" / "swarm" / "members.json").write_text(
+            json.dumps({
+                "members": {
+                    "coordinator": {"conversation_id": root_id, "role": "coordinator"},
+                    "neon-implementer": {"conversation_id": worker_id, "role": "worker"},
+                }
+            }),
+            encoding="utf-8",
+        )
+
+        buf = io.StringIO()
+        with patch.object(usage, "BRAIN_DIR", brain), redirect_stdout(buf):
+            rc = usage.main([root_id])
+        self.assertEqual(rc, 0)
+        out = buf.getvalue()
+        self.assertIn("Swarm: neon-implementer", out)
+        self.assertIn("Рой / ревью и кодинг (Swarm)", out)
+        self.assertIn("Gemini 4 Carbon", out)
+        self.assertIn("Gemini 4 Neon", out)
+
+    def test_hooks_adapter_prints_empty_json_on_noop(self):
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "antigravity/hooks-adapter.py"), "pre-invocation"],
+            input=json.dumps({"conversationId": "empty-test", "lastUserInput": ""}),
+            capture_output=True, text=True, check=True,
+        )
+        self.assertEqual(json.loads(proc.stdout.strip()), {})
 
 
 if __name__ == "__main__":

@@ -182,8 +182,7 @@ def main() -> int:
     except json.JSONDecodeError:
         agy_input = {}
     out = handle_event(mode, agy_input if isinstance(agy_input, dict) else {})
-    if out:
-        print(json.dumps(out, ensure_ascii=False))
+    print(json.dumps(out, ensure_ascii=False))
     return 0
 
 

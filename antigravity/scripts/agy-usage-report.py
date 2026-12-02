@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Global Antigravity time, token, and USD cost breakdown reporter.
 Reads ~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl
-for the root conversation and all its spawned subagents/workflow agents.
+for the root conversation and all its spawned subagents, swarm workers, and workflow agents.
 
 Usage:
-  python3 ~/.gemini/config/plugins/codex-stack/scripts/agy-usage-report.py <conversation-id>
-  python3 ~/.gemini/config/plugins/codex-stack/scripts/agy-usage-report.py --selftest
+  python3 ~/.gemini/config/plugins/mrcertis-stack/scripts/agy-usage-report.py <conversation-id>
+  python3 ~/.gemini/config/plugins/mrcertis-stack/scripts/agy-usage-report.py --selftest
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import tempfile
 
 BRAIN_DIR = Path.home() / ".gemini" / "antigravity-cli" / "brain"
 
@@ -111,6 +112,8 @@ def infer_subagent_hint(first_prompt: str) -> str:
 def role_bucket(role: str) -> str:
     if role.startswith("Main"):
         return "Контроллер (Main)"
+    if role.startswith("Swarm:"):
+        return "Рой / ревью и кодинг (Swarm)"
     if role.startswith("Workflow:"):
         return "Воркфлоу / ревью (Workflow)"
     return "Субагенты (Subagents)"
@@ -158,6 +161,24 @@ def analyze_transcript(conv_id: str, role: str = "Main session") -> tuple[dict, 
     last_ts: dt.datetime | None = None
     first_user_prompt = ""
     last_model_seen: str | None = None
+
+    swarm_members_path = BRAIN_DIR / conv_id / ".system_generated" / "swarm" / "members.json"
+    if swarm_members_path.is_file():
+        try:
+            swarm_data = json.loads(swarm_members_path.read_text(encoding="utf-8", errors="replace"))
+        except json.JSONDecodeError:
+            swarm_data = {}
+        members = swarm_data.get("members") if isinstance(swarm_data, dict) else None
+        if isinstance(members, dict):
+            for mname, minfo in members.items():
+                if not isinstance(minfo, dict):
+                    continue
+                if mname == "coordinator" or minfo.get("role") == "coordinator":
+                    continue
+                cid = minfo.get("conversation_id")
+                if isinstance(cid, str) and cid not in seen_children and (BRAIN_DIR / cid / ".system_generated" / "logs" / "transcript.jsonl").is_file():
+                    seen_children.add(cid)
+                    children.append((cid, f"Swarm: {mname}"))
 
     for raw_line in tpath.read_text(encoding="utf-8", errors="replace").splitlines():
         if not raw_line.strip():
@@ -213,6 +234,26 @@ def analyze_transcript(conv_id: str, role: str = "Main session") -> tuple[dict, 
                 if cid not in seen_children and (BRAIN_DIR / cid / ".system_generated" / "logs" / "transcript.jsonl").is_file():
                     seen_children.add(cid)
                     children.append((cid, "Subagent"))
+        # Fallback: match swarm tool "added" JSON responses in transcript.jsonl if members.json is absent/incomplete
+        if row.get("type") == "GENERIC" and content_str.startswith("Created At:") and '"added"' in content_str and '"conversation_id"' in content_str:
+            for blob in re.findall(r'\{[^{}]*"status"\s*:\s*"added"[^{}]*\}', content_str):
+                cid = None
+                wname = "worker"
+                try:
+                    parsed_blob = json.loads(blob)
+                    if isinstance(parsed_blob, dict):
+                        cid = parsed_blob.get("conversation_id")
+                        if isinstance(parsed_blob.get("name"), str) and parsed_blob["name"].strip():
+                            wname = parsed_blob["name"].strip()
+                except json.JSONDecodeError:
+                    m_cid = re.search(r'"conversation_id"\s*:\s*"([0-9a-f-]{36})"', blob)
+                    m_name = re.search(r'"name"\s*:\s*"([^"]+)"', blob)
+                    cid = m_cid.group(1) if m_cid else None
+                    if m_name:
+                        wname = m_name.group(1).strip() or "worker"
+                if isinstance(cid, str) and cid not in seen_children and (BRAIN_DIR / cid / ".system_generated" / "logs" / "transcript.jsonl").is_file():
+                    seen_children.add(cid)
+                    children.append((cid, f"Swarm: {wname}"))
 
     tasks_dir = BRAIN_DIR / conv_id / ".system_generated" / "tasks"
     if tasks_dir.is_dir():
@@ -248,12 +289,47 @@ def analyze_transcript(conv_id: str, role: str = "Main session") -> tuple[dict, 
 
 
 def selftest() -> int:
+    global BRAIN_DIR
     assert abs(calc_turn_cost("hydrogen", 1_000_000, 1_000_000, 1_000_000)[3] - 9.075) < 1e-9
     assert abs(calc_turn_cost("neon", 1_000_000, 1_000_000, 1_000_000)[3] - 18.15) < 1e-9
     assert abs(calc_turn_cost("carbon", 1_000_000, 1_000_000, 1_000_000)[3] - 24.20) < 1e-9
     assert detect_family("gemini-4-hydrogen-tiered-high") == "hydrogen"
     assert detect_family("gemini-4-neon-high") == "neon"
     assert detect_family("gemini-4-carbon-high") == "carbon"
+    assert role_bucket("Swarm: neon-implementer") == "Рой / ревью и кодинг (Swarm)"
+    orig_brain = BRAIN_DIR
+    try:
+        with tempfile.TemporaryDirectory(prefix="agy-usage-selftest-") as tmp:
+            BRAIN_DIR = Path(tmp)
+            root_id = "11111111-1111-1111-1111-111111111111"
+            worker_id = "22222222-2222-2222-2222-222222222222"
+            root_logs = BRAIN_DIR / root_id / ".system_generated" / "logs"
+            root_swarm = BRAIN_DIR / root_id / ".system_generated" / "swarm"
+            worker_logs = BRAIN_DIR / worker_id / ".system_generated" / "logs"
+            root_logs.mkdir(parents=True)
+            root_swarm.mkdir(parents=True)
+            worker_logs.mkdir(parents=True)
+            (root_logs / "transcript.jsonl").write_text(
+                json.dumps({"created_at": "2026-12-02T10:00:00Z", "model": "gemini-4-carbon-high", "input_tokens": 1000, "output_tokens": 200, "cache_read_tokens": 500}) + "\n",
+                encoding="utf-8",
+            )
+            (worker_logs / "transcript.jsonl").write_text(
+                json.dumps({"created_at": "2026-12-02T10:00:05Z", "model": "gemini-4-neon-medium", "input_tokens": 2000, "output_tokens": 400, "cache_read_tokens": 1000}) + "\n",
+                encoding="utf-8",
+            )
+            (root_swarm / "members.json").write_text(
+                json.dumps({
+                    "members": {
+                        "coordinator": {"conversation_id": root_id, "role": "coordinator"},
+                        "neon-implementer": {"conversation_id": worker_id, "role": "worker"},
+                    }
+                }),
+                encoding="utf-8",
+            )
+            _, children = analyze_transcript(root_id, "Main session")
+            assert children == [(worker_id, "Swarm: neon-implementer")], f"unexpected swarm children: {children}"
+    finally:
+        BRAIN_DIR = orig_brain
     print("selftest: ok")
     return 0
 
@@ -263,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
     if args == ["--selftest"]:
         return selftest()
     if not args:
-        print("Usage: python3 ~/.gemini/config/plugins/codex-stack/scripts/agy-usage-report.py <conversation-id>", file=sys.stderr)
+        print("Usage: python3 ~/.gemini/config/plugins/mrcertis-stack/scripts/agy-usage-report.py <conversation-id>", file=sys.stderr)
         return 2
 
     root_id = args[0].strip()
@@ -344,7 +420,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n#### 2. Распределение бюджета по этапам")
         print("| Этап / роль | Агентов | Шагов | Вход $ | Выход $ | Кэш $ | Итого $ | Доля |")
         print("|---|---:|---:|---:|---:|---:|---:|---:|")
-        for bname in ("Контроллер (Main)", "Субагенты (Subagents)", "Воркфлоу / ревью (Workflow)"):
+        for bname in ("Контроллер (Main)", "Субагенты (Subagents)", "Рой / ревью и кодинг (Swarm)", "Воркфлоу / ревью (Workflow)"):
             if bname not in buckets:
                 continue
             b = buckets[bname]

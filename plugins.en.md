@@ -11,8 +11,8 @@ Complete map of verified tools and skills in **MrCertis Stack**. First-party ada
 | Component | Path in Repo | Purpose |
 |---|---|---|
 | **Global Core + Thin Role Agents** | [global-config/](global-config/) | Shared English `AGENTS.md`, `CLAUDE.md` adapter, and 4 thin role subagents (`planner`, `implementer`, `scout`, `reviewer`) for both Claude Code and Codex |
-| **Antigravity Plugin + Cost Reporter** | [antigravity/](antigravity/) | Auto-splits `AGENTS.md` into `<24 KB` rule files, bridges hooks, and computes exact token & USD tables (`agy-usage-report.py`) |
-| **`carbon-architect`** | [skills/carbon-architect/SKILL.md](skills/carbon-architect/SKILL.md) | Native `swarm` delegation to `Gemini 4 Carbon (High)` at the Planning and Final Anti-Imitation Review gates while keeping `Neon` in everyday chat |
+| **Antigravity Plugin + Cost Reporter** | [antigravity/](antigravity/) | Auto-splits `AGENTS.md` into `<24 KB` rule files, sets default `Gemini 4 Neon (Medium)` in `settings.json`, bridges hooks, and computes exact token & USD tables including `swarm` workers (`agy-usage-report.py`) |
+| **`carbon-architect`** | [skills/carbon-architect/SKILL.md](skills/carbon-architect/SKILL.md) | Mandatory two-way `swarm` delegation (`Neon` → `Carbon High` for planning & final anti-imitation review; `Carbon` → `neon-implementer` on `Neon Medium` for coding >15 lines or >1 file) |
 | **`stack-start`** | [skills/stack-start/SKILL.md](skills/stack-start/SKILL.md) | Bootstraps new projects: installs local `impeccable`, sets up a lean repo skeleton (`AGENTS.md`, `CURRENT-WORK.md <= 250`, `gate`), and offers optional GSD |
 
 ---

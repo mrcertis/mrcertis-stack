@@ -51,7 +51,7 @@ What `--apply` does automatically:
 - Creates a `0700` timestamped private backup in `~/.codex/stack-backups/<timestamp>/` before touching any file;
 - Installs the shared English `AGENTS.md` (substituting real `TOOLS_ROOT` and `WIKI_ROOT` paths and preserving any existing `MTGA` block), stack hook (`hooks/mrcertis-stack/stack-context.py`), `stack-start` skill, and the 4 thin Codex role agents (`planner`, `implementer`, `scout`, `reviewer` in `~/.codex/agents/`);
 - For Claude Code: links `@~/.codex/AGENTS.md` in `~/.claude/CLAUDE.md` (or writes the full adapter if `CLAUDE.md` did not exist) and installs the 4 thin Claude role agents (`~/.claude/agents/{planner,implementer,scout,reviewer}.md` without `Skill`-catalog bloat);
-- For Antigravity: installs `~/.gemini/config/plugins/mrcertis-stack/` (`plugin.json`, `hooks.json`, `hooks-adapter.py`, `sync-from-codex.py`, `scripts/agy-usage-report.py`, `rules/99-host-antigravity.md`, `skills/carbon-architect/SKILL.md`) and auto-splits `AGENTS.md` into `<24 KB` rule files.
+- For Antigravity: installs `~/.gemini/config/plugins/mrcertis-stack/` (`plugin.json`, `hooks.json`, `hooks-adapter.py`, `sync-from-codex.py`, `scripts/agy-usage-report.py`, `rules/99-host-antigravity.md`, `skills/carbon-architect/SKILL.md`), auto-splits `AGENTS.md` into `<24 KB` rule files, and sets `"model": "Gemini 4 Neon (Medium)"` in `~/.gemini/antigravity-cli/settings.json` (preserving all existing keys and backing it up in `stack-backups`).
 
 ---
 

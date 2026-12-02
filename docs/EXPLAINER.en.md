@@ -39,11 +39,11 @@ Architecture and final review take 5–10% of turns; bounded coding takes 90%. E
 | Stage | Antigravity (Gemini 4) | Claude Code | Codex |
 |---|---|---|---|
 | **1. Architecture, Plan & Plan Review** | **Gemini 4 Carbon (`high`)** via `carbon-architect` (`swarm` + `kill`) | **Fable 5.2 (`high`)** (`planner`) | **GPT-6.2-Astra (`high`)** (`planner`) |
-| **2. Main Orchestrator & Sky Coding** | **Gemini 4 Neon** (`Model="inherit"`) | **Opus 5.5 (`medium`)** / **Sonnet 5.5** (`implementer`) | **GPT-6.2-Sol (`high`)** (`implementer`) |
-| **3. Read-Only Scouting & Triage** | **Gemini 4 Hydrogen** — strictly `Model="flash"` | **Sonnet 5.5** (`scout`; Haiku disabled) | **GPT-Reserve** (`scout`) |
+| **2. Main Orchestrator & Sky Coding** | **Gemini 4 Neon (`Medium`)** (CLI default; when Main is `Carbon`, edits >15 lines / >1 file MUST go to `neon-implementer` via `swarm`) | **Opus 5.5 (`medium`)** / **Sonnet 5.5** (`implementer`) | **GPT-6.2-Sol (`high`)** (`implementer`) |
+| **3. Read-Only Scouting & Triage** | **Gemini 4 Hydrogen** — strictly `Model="flash"` in all modes | **Sonnet 5.5** (`scout`; Haiku disabled) | **GPT-Reserve** (`scout`) |
 | **4. Final Anti-Imitation Acceptance** | **Gemini 4 Carbon (`high`)** (`carbon-reviewer` via `swarm`) | **Opus 5.5 (`high`)** (`reviewer`) | **GPT-6.2-Astra (`high`)** (`reviewer`) |
 
-> **Quota Protection in Antigravity:** `Model="pro"` is strictly banned for routine/economy subagents (only `Model="flash"` is allowed) so future remapping of `"pro"` to `Carbon` never causes an unexpected cost spike. Meanwhile, [`carbon-architect`](../skills/carbon-architect/SKILL.md) uses Antigravity's native `swarm` tool to summon `gemini-4-carbon-high` deterministically at the Plan and Final Review gates and kills it right after reading its verdict.
+> **Quota Protection in Antigravity:** `Model="pro"` is strictly banned for routine/economy subagents (scouting ALWAYS runs on `Model="flash"` `Hydrogen` in all modes) so future remapping of `"pro"` to `Carbon` never causes an unexpected cost spike. Meanwhile, [`carbon-architect`](../skills/carbon-architect/SKILL.md) enforces a mandatory two-way `swarm` (+ `kill`) ladder: from `Neon (Medium)` it summons `gemini-4-carbon-high` at the Plan and Final Review gates, while from `Carbon` it offloads coding (>15 lines or >1 file) to `neon-implementer` (`gemini-4-neon-medium`). `agy-usage-report.py` tracks all `swarm` workers as well.
 
 ### Pillar 4. Four Anti-Imitation Locks
 1. **Locked Yardstick:** existing tests, `gate` scripts, and project rules stay outside the worker's `Write Scope`.

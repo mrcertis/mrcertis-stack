@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EVENTS = ("SessionStart", "UserPromptSubmit", "PostCompact")
 MTGA_BLOCK = re.compile(r"^<!-- MTGA:BEGIN[^\n]*-->$.*?^<!-- MTGA:END -->$", re.M | re.S)
 ROLE_NAMES = ("planner", "implementer", "scout", "reviewer")
+DEFAULT_AGY_MODEL = "Gemini 4 Neon (Medium)"
 
 
 def check_path(path: Path) -> None:
@@ -85,7 +86,8 @@ def load_sync_module(sync_script: Path):
 
 
 def install(codex_home: Path, tools_root: Path, wiki_root: Path, apply: bool = False,
-            claude_home: Path | None = None, antigravity_home: Path | None = None) -> None:
+            claude_home: Path | None = None, antigravity_home: Path | None = None,
+            agy_default_model: str = DEFAULT_AGY_MODEL) -> None:
     if (codex_home / "AGENTS.override.md").exists():
         raise ValueError("AGENTS.override.md shadows AGENTS.md; review and archive it explicitly first")
 
@@ -149,11 +151,18 @@ def install(codex_home: Path, tools_root: Path, wiki_root: Path, apply: bool = F
                 False,
             ))
 
-    # 3. Antigravity plugin + carbon-architect skill + usage reporter
+    # 3. Antigravity plugin + carbon-architect skill + usage reporter + CLI default model
     agy_plugin_dir: Path | None = None
     if antigravity_home:
         agy_plugin_dir = antigravity_home / "config/plugins/mrcertis-stack"
+        agy_settings_path = antigravity_home / "antigravity-cli/settings.json"
+        check_path(agy_settings_path)
+        agy_settings = json.loads(agy_settings_path.read_text(encoding="utf-8")) if agy_settings_path.exists() else {}
+        if not isinstance(agy_settings, dict):
+            raise ValueError("Antigravity settings.json must contain a JSON object")
+        agy_settings["model"] = agy_default_model
         pairs.extend([
+            (agy_settings_path, json.dumps(agy_settings, ensure_ascii=False, indent=2) + "\n", False),
             (agy_plugin_dir / "plugin.json", (ROOT / "antigravity/plugin.json").read_text(encoding="utf-8"), False),
             (agy_plugin_dir / "hooks.json", (ROOT / "antigravity/hooks.json").read_text(encoding="utf-8"), False),
             (agy_plugin_dir / "hooks-adapter.py", (ROOT / "antigravity/hooks-adapter.py").read_text(encoding="utf-8"), True),
@@ -213,13 +222,15 @@ def main() -> int:
     parser.add_argument("--wiki-root", type=Path, default=Path("~/Knowledge/LLM Wiki"))
     parser.add_argument("--claude-home", type=Path, help="also install Claude Code adapter and thin role agents (e.g. ~/.claude)")
     parser.add_argument("--antigravity-home", type=Path, help="also install Antigravity plugin, carbon-architect skill, and usage reporter (e.g. ~/.gemini)")
+    parser.add_argument("--agy-default-model", default=DEFAULT_AGY_MODEL, help=f"default Antigravity CLI model written to antigravity-cli/settings.json (default: {DEFAULT_AGY_MODEL})")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     paths = [p.expanduser().absolute() for p in (args.codex_home, args.tools_root, args.wiki_root)]
     claude_home = args.claude_home.expanduser().absolute() if args.claude_home else None
     agy_home = args.antigravity_home.expanduser().absolute() if args.antigravity_home else None
     try:
-        install(*paths, apply=args.apply, claude_home=claude_home, antigravity_home=agy_home)
+        install(*paths, apply=args.apply, claude_home=claude_home, antigravity_home=agy_home,
+                agy_default_model=args.agy_default_model)
     except (ValueError, OSError) as exc:
         print(f"Installation stopped: {exc}", file=sys.stderr)
         return 1
