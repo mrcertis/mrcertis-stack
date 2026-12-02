@@ -1,16 +1,7 @@
-# Происхождение и лицензии
+# Attribution & Licenses (`NOTICE.md`)
 
-Методология и шаблон глобальных инструкций адаптированы из
-[howdeploy/kisa-stack](https://github.com/howdeploy/kisa-stack), MIT,
-Copyright (c) 2026 howdeploy (KISA).
+- Core methodology inspirations and initial global template structure adapted from [howdeploy/kisa-stack](https://github.com/howdeploy/kisa-stack), MIT License, Copyright (c) 2026 howdeploy (KISA).
+- Sky Task Contract concepts inspired by public research in [teo-nex/Sky](https://github.com/teo-nex/Sky) (re-implemented cleanly as host-native prompt contracts without bundling the `sky-rs` binary).
+- Multi-host architecture (Codex + Claude Code + Antigravity), Thin Orchestrator, Model Ladder, `carbon-architect` swarm skill, 4 Anti-Imitation Locks, installer, and bilingual documentation: Copyright (c) 2026 mrcertis, MIT License ([LICENSE](LICENSE)).
 
-Адаптация под личный стек Codex, структура документов, установочная инструкция
-и маршрутизация Impeccable / Emil / Context7: Copyright (c) 2026 mrcertis.
-
-Полные исходники сторонних skills и пакетов здесь не распространяются.
-Ссылки ведут к авторам. У каждого продукта собственная лицензия и условия:
-лицензия этого репозитория не распространяется на Agentation, Remotion и другие
-внешние инструменты и не даёт прав на их бренды или платные функции.
-
-Это независимая подборка, не официальный продукт OpenAI, KISA или авторов
-перечисленных инструментов. Приватные настройки автора не входят в дистрибутив.
+Third-party skills, CLI tools, and MCP servers linked in [plugins.md](plugins.md) / [plugins.en.md](plugins.en.md) belong to their respective authors and are governed by their own upstream licenses and terms of service. Private configurations and credentials of the author are not included in this repository.

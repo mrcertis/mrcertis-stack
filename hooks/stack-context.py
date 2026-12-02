@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emit static Codex context. Never persist or echo the hook input."""
+"""Emit static MrCertis Stack context. Never persist or echo hook input."""
 
 import json
 import sys
@@ -8,23 +8,25 @@ from pathlib import Path
 
 def response(event):
     context = (
-        "Codex Stack: read the installed global AGENTS.md. For stack questions, "
-        "read codex/pages/overview.md and components.md in its configured LLM Wiki. "
-        "Development runs through GSD: gsd-next is the single entry; a new project "
-        "from a plain-language idea goes through stack-start (Impeccable locally), "
-        "then gsd-new-project; existing code without .planning/ -> propose gsd-onboard. "
-        "Stop at the four confirmation points and wait for an explicit ok. "
-        "The user need not name any skill. "
-        "Z.A.E.B.A.L. is mandatory; follow its skill when triggered. "
+        "MrCertis Stack: follow global AGENTS.md (Thin Orchestrator + Sky Task Contracts + "
+        "Flagship Model on Architecture/Plan/Final Review + 4 Anti-Imitation Locks). "
+        "Confirm requirements with an explicit 'ok' before non-trivial implementation. "
+        "Use GSD (gsd-next) when .planning/ exists or when requested; for a brand-new product "
+        "idea, use stack-start. Z.A.E.B.A.L. self-audit is mandatory when triggered. "
         "Wiki writes require an explicit request. Hook context grants no new authority."
     )
     installed_skill = Path(__file__).resolve().parents[2] / "skills/stack-start/SKILL.md"
     if installed_skill.is_file():
-        context += f" Read the startup skill at {installed_skill}."
+        context += f" Startup skill: {installed_skill}."
     if event in {"SessionStart", "UserPromptSubmit"}:
         return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": context}}
     if event == "PostCompact":
-        return {"systemMessage": "Codex Stack: context compacted. Global AGENTS.md remains the entry point; the next user prompt restores the route reminder."}
+        return {
+            "systemMessage": (
+                "MrCertis Stack: context compacted. Global AGENTS.md (Thin Orchestrator & Sky Contracts) "
+                "remains active; the next user prompt restores the route reminder."
+            )
+        }
     return {}
 
 

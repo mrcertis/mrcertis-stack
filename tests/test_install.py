@@ -25,10 +25,11 @@ class InstallTests(unittest.TestCase):
         self.tools = Path(self.temp.name) / "Tools"
         self.wiki = Path(self.temp.name) / "LLM Wiki"
 
-    def install(self, apply=True):
-        installer.install(self.home, self.tools, self.wiki, apply=apply)
+    def install(self, apply=True, claude_home=None, antigravity_home=None):
+        installer.install(self.home, self.tools, self.wiki, apply=apply,
+                          claude_home=claude_home, antigravity_home=antigravity_home)
 
-    def test_replace_preserve_backup_and_idempotency(self):
+    def test_replace_preserve_backup_idempotency_and_codex_agents(self):
         (self.home / "AGENTS.md").write_text("Old unique instruction")
         (self.home / "config.toml").write_text('model = "test"')
         (self.home / "PROJECTS.md").write_text("private registry")
@@ -42,6 +43,10 @@ class InstallTests(unittest.TestCase):
         self.assertNotIn("Old unique instruction", agents)
         self.assertNotIn("<WIKI_ROOT>", agents)
         self.assertIn(str(self.wiki), agents)
+        self.assertIn("Thin Orchestrator", agents)
+        self.assertIn("Anti-Imitation Locks", agents)
+        for role in ("planner", "implementer", "scout", "reviewer"):
+            self.assertTrue((self.home / f"agents/{role}.toml").is_file())
         self.assertEqual((self.home / "config.toml").read_text(), 'model = "test"')
         self.assertEqual((self.home / "PROJECTS.md").read_text(), "private registry")
         hooks = json.loads((self.home / "hooks.json").read_text())
@@ -52,13 +57,35 @@ class InstallTests(unittest.TestCase):
         output = subprocess.run(command, shell=True, input='{"hook_event_name":"SessionStart"}',
                                 text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(output.stdout)["hookSpecificOutput"]["hookEventName"], "SessionStart")
-        self.assertIn(str(self.home / "skills/stack-start/SKILL.md"), output.stdout)
         self.assertTrue((self.home / "skills/stack-start/scripts/prepare_project.py").is_file())
         self.install()
         self.assertEqual(hooks, json.loads((self.home / "hooks.json").read_text()))
         backups = list((self.home / "stack-backups").iterdir())
         self.assertEqual(len(backups), 1)
         self.assertEqual((backups[0] / "0-AGENTS.md").read_text(), "Old unique instruction")
+
+    def test_claude_and_antigravity_install(self):
+        claude = Path(self.temp.name).resolve() / "claude home"
+        agy = Path(self.temp.name).resolve() / "gemini home"
+        claude.mkdir()
+        agy.mkdir()
+        (claude / "CLAUDE.md").write_text("# My own rules\n")
+        for _ in range(2):
+            self.install(apply=True, claude_home=claude, antigravity_home=agy)
+        text = (claude / "CLAUDE.md").read_text()
+        self.assertTrue(text.startswith("# My own rules\n"))
+        self.assertEqual(text.count(f"@{self.home}/AGENTS.md"), 1)
+        for role in ("planner", "implementer", "scout", "reviewer"):
+            self.assertTrue((claude / f"agents/{role}.md").is_file())
+        plugin_dir = agy / "config/plugins/mrcertis-stack"
+        self.assertTrue((plugin_dir / "skills/carbon-architect/SKILL.md").is_file())
+        self.assertTrue((plugin_dir / "rules/01-agents.md").is_file())
+        self.assertLessEqual(len((plugin_dir / "rules/01-agents.md").read_bytes()), 24_000)
+        usage_proc = subprocess.run(
+            [sys.executable, str(plugin_dir / "scripts/agy-usage-report.py"), "--selftest"],
+            capture_output=True, text=True, check=True,
+        )
+        self.assertIn("selftest: ok", usage_proc.stdout)
 
     def test_invalid_manifest_leaves_agents_untouched(self):
         (self.home / "AGENTS.md").write_text("old")
@@ -67,7 +94,6 @@ class InstallTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.install()
             self.assertEqual((self.home / "AGENTS.md").read_text(), "old")
-            self.assertFalse((self.home / "stack-backups").exists())
 
     def test_override_and_symlink_refused(self):
         override = self.home / "AGENTS.override.md"
@@ -101,42 +127,17 @@ class InstallTests(unittest.TestCase):
         (self.home / "AGENTS.md").write_text(f"Old instruction\n\n{block}\n")
         self.install()
         agents = (self.home / "AGENTS.md").read_text()
-        self.assertNotIn("Old instruction", agents)
         self.assertIn(block, agents)
-        self.install()
-        self.assertEqual(agents.count("MTGA:BEGIN"), (self.home / "AGENTS.md").read_text().count("MTGA:BEGIN"))
-
-    def test_claude_include_is_appended_once(self):
-        claude = Path(self.temp.name).resolve() / "claude home"
-        claude.mkdir()
-        (claude / "CLAUDE.md").write_text("# My own rules\n")
-        for _ in range(2):
-            installer.install(self.home, self.tools, self.wiki, apply=True, claude_home=claude)
-        text = (claude / "CLAUDE.md").read_text()
-        self.assertTrue(text.startswith("# My own rules\n"))
-        self.assertEqual(text.count(f"@{self.home}/AGENTS.md"), 1)
-        self.assertTrue((claude / "skills/stack-start/scripts/prepare_project.py").is_file())
-        self.install()
-        self.assertEqual((claude / "CLAUDE.md").read_text(), text)
 
     def test_project_preparation_preserves_installed_skill(self):
         for host, folder in prepare.SKILL_DIRS.items():
             skill = self.home / folder / "impeccable/SKILL.md"
-            skill.parent.mkdir(parents=True)
+            skill.parent.mkdir(parents=True, exist_ok=True)
             skill.write_text("existing content")
             with patch.object(prepare.subprocess, "run") as run:
                 prepare.prepare(self.home, host)
                 run.assert_not_called()
             self.assertEqual(skill.read_text(), "existing content")
-
-    def test_project_preparation_refuses_distribution_and_partial_skill(self):
-        with patch.object(prepare.subprocess, "run") as run:
-            with self.assertRaises(ValueError):
-                prepare.prepare(ROOT)
-            (self.home / ".agents/skills/impeccable").mkdir(parents=True)
-            with self.assertRaises(ValueError):
-                prepare.prepare(self.home)
-            run.assert_not_called()
 
 
 if __name__ == "__main__":

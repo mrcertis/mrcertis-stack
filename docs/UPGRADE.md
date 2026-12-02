@@ -5,7 +5,7 @@
 
 Напишите агенту в Codex (или Claude Code):
 
-> Обнови мой стек по https://github.com/mrcertis/codex-stack/blob/main/docs/UPGRADE.md. Перед каждым удалением покажи список и спроси меня.
+> Обнови мой стек по https://github.com/mrcertis/mrcertis-stack/blob/main/docs/UPGRADE.md. Перед каждым удалением покажи список и спроси меня.
 
 ## Правила для агента
 

@@ -1,111 +1,78 @@
-# Установка: инструкция для агента
+# Agent Setup Runbook (`mrcertis-stack`)
 
-Выполняй только по запросу владельца. Цель — рабочий Codex Stack с проверками,
-сохранёнными прежними настройками и понятным отчётом.
+🇬🇧 **English (Canonical Agent Prompt)** · [🇷🇺 **Русская версия**](AGENT-SETUP.ru.md)
 
-## 1. Определи окружение
+Execute this runbook **only** when the user explicitly asks you to install or update `mrcertis-stack`. Goal: set up a clean, verified installation across the user's active hosts (**Codex**, **Claude Code**, **Antigravity**) while backing up and preserving all existing private settings, keys, and project registries.
 
-Проверь ОС, Codex, Claude Code (если есть), Git, Node/npm, Python, uv, Bun
-и доступ к сети. Прочитай применимые AGENTS.md. Уточни нестандартный CODEX_HOME,
-если он используется. Основной хост — Codex; Claude Code настраивается дополнительно,
-если он установлен и владелец им пользуется.
-Для macOS/Linux дефолты: Tools в ~/tools, общий vault в ~/Knowledge, WIKI_ROOT —
-подкаталог LLM Wiki внутри него. Оба каталога должны быть вне iCloud: не предлагай
-~/Documents и ~/Desktop на macOS. Если пользователь уже ведёт Wiki, выясни её область;
-проектный vault не превращай в глобальный автоматически.
+---
 
-Если найдены gstack, старый шаблон AGENTS.md или Tools/Wiki в iCloud — это
-обновление: сначала пройди [UPGRADE.md](UPGRADE.md).
+## 1. Inspect the Environment (Read-Only First)
 
-Прочитай только относящиеся к установке настройки. Не печатай ключи, заголовки
-авторизации и полный config.toml. Инвентаризируй имена MCP, пути skills и версии CLI.
-Не обходи реестр проектов без запроса на такой обзор.
+1. Detect OS (`macOS` / `Linux` / `WSL`) and check which AI coding hosts the user actually has installed:
+   - **Codex** (`~/.codex`, `codex --version`)
+   - **Claude Code** (`~/.claude`, `claude --version`)
+   - **Antigravity** (`~/.gemini/antigravity-cli` or `~/.gemini/config`, `agy --version`)
+2. Check prerequisites: `git`, `node` / `npm`, `python3` (3.11+ recommended), `uv`, `rg` (ripgrep), and `trash` (`trash` on macOS, `trash-cli` / `gio` on Linux).
+3. Choose paths **outside iCloud / cloud-synced folders** (never use `~/Documents` or `~/Desktop` on macOS):
+   - Tools checkout root: `~/tools` (clone this repo to `~/tools/mrcertis-stack` if not already there)
+   - Optional LLM Wiki root: `~/Knowledge/LLM Wiki`
+4. Never print API keys, auth tokens, or full `config.toml` / `.claude.json` contents in chat. Never scan or modify `~/.codex/PROJECTS.md`.
+5. If an older installation (`codex-stack`, `gstack`, or tools inside `~/Documents`) is present, review [UPGRADE.md](UPGRADE.md) and ask before moving/trashing legacy directories.
 
-## 2. Сохрани существующее
+---
 
-Создай приватную резервную копию AGENTS.md, config.toml, hooks.json, RTK.md и
-PROJECTS.md, если они есть. Папка backup должна быть вне публичного репозитория.
-Сохрани контрольную сумму PROJECTS.md, чтобы проверить неизменность в конце.
-Не заменяй модель, sandbox, approval policy, trust и чужие MCP/hooks.
+## 2. Present a Short Plan & Confirm ("ok")
 
-## 3. Установи основной набор
+Before writing any files, show the user in plain language (in Russian if the user wrote in Russian, or English if in English):
+- Which hosts were detected (`Codex`, `Claude Code`, `Antigravity`);
+- Exact target directories (`~/tools`, `~/Knowledge/LLM Wiki`, host config folders);
+- Which recommended companion tools from [plugins.en.md](../plugins.en.md) (`Ponytail`, `Z.A.E.B.A.L.`, `Context7`, `Emil`, `Graphify`, `RTK`, optional `GSD Core`) are missing and whether to install them now.
 
-Следуй [INSTALL.md](INSTALL.md) по порядку. Повторная установка начинается с
-проверки, не с удаления. Установленное и рабочее пропускай; обновление версии —
-отдельное решение. Перед запуском upstream-скрипта прочитай его и закрепи в отчёте
-commit или версию. При изменении синтаксиса используй README и --help этой версии.
+Proceed after the user's explicit **"ok"**.
 
-Используй skills Context7 и OpenAI Docs для проверки конфигурации. Установи GSD
-(и настройку скорости в ~/.gsd/defaults.json), Ponytail 5.2.0 и MTGA с включённым
-стилем — в Codex и, если используется, в Claude Code. Установи обязательный
-Z.A.E.B.A.L. Перед выполнением hooks Ponytail проверь команды и отметь состояние
-trust отдельно от наличия плагина. Emil можно установить глобально.
-Глобально установи stack-start и хуки стека: они направляют агента к подготовке
-нового проекта и `gsd-new-project` по обычному запросу пользователя. Impeccable
-ставится в проект сразу, до интервью. Refero предложи как рекомендацию:
-объясни, что живой поиск требует платного тарифа, и ставь только после согласия.
-gstack не устанавливай: он выведен из стека.
-Не устанавливай все плагины Claude из исходного KISA в Codex.
+---
 
-## 4. Замени глобальные инструкции
+## 3. Run the Multi-Host Installer (Dry-Run → Apply)
 
-Шаблон закрепляет обязательное уточнение и подтверждение требований для новых
-продуктов и изменений существующих проектов. Исключение — однозначные мелкие
-правки без выбора поведения. Интервалы, пороги и поведение при сбоях агент
-не назначает самостоятельно; новые продуктовые вопросы уточняет и во время работы.
+From `~/tools/mrcertis-stack`, run dry-run first, inspect the planned file list, then run with `--apply` passing flags for every installed host:
 
-После резервной копии полностью замени старый глобальный AGENTS.md
-[шаблоном](../global-config/AGENTS.md), подставив абсолютные TOOLS_ROOT и WIKI_ROOT.
-Не объединяй старые разделы с новыми. Для этого выполни из checkout
-`python3 scripts/install_config.py` с нужными путями, проверь dry run и повтори
-с `--apply`. Для Claude Code добавь `--claude-home "$HOME/.claude"`: в CLAUDE.md
-допишется одна строка `@~/.codex/AGENTS.md`, остальное содержимое сохранится.
-Установщик также добавит поставляемые хуки; подробности в [HOOKS.md](HOOKS.md).
-Шаблон содержит GSD как единый процесс, четыре точки подтверждения, правила
-скорости и вопросов, порядок фаз дизайна и роль Ponytail.
-Если AGENTS.override.md затеняет шаблон, сначала согласуй архивирование этого
-отдельного файла. Не удаляй его автоматически.
+```bash
+python3 scripts/install_config.py \
+  --codex-home "$HOME/.codex" \
+  --tools-root "$HOME/tools" \
+  --wiki-root "$HOME/Knowledge/LLM Wiki" \
+  --claude-home "$HOME/.claude" \
+  --antigravity-home "$HOME/.gemini"
+```
 
-Добавь Context7, Impeccable и emil-design-eng в маршрутизацию задач.
-MTGA в стеке включён по умолчанию; включай его после установки шаблона. Если
-владелец не хочет этот стиль, оставь выключенным и отметь это в отчёте.
-Не копируй весь каталог skills в AGENTS.md — достаточно назначения и точек входа.
+*(Omit `--claude-home` or `--antigravity-home` if the user does not use that host. When ready, re-run with `--apply`.)*
 
-## 5. Подключи MCP и hooks
+What `--apply` does automatically:
+- Creates a `0700` timestamped private backup in `~/.codex/stack-backups/<timestamp>/` before touching any file;
+- Installs the shared English `AGENTS.md` (substituting real `TOOLS_ROOT` and `WIKI_ROOT` paths and preserving any existing `MTGA` block), stack hook (`hooks/mrcertis-stack/stack-context.py`), `stack-start` skill, and the 4 thin Codex role agents (`planner`, `implementer`, `scout`, `reviewer` in `~/.codex/agents/`);
+- For Claude Code: links `@~/.codex/AGENTS.md` in `~/.claude/CLAUDE.md` (or writes the full adapter if `CLAUDE.md` did not exist) and installs the 4 thin Claude role agents (`~/.claude/agents/{planner,implementer,scout,reviewer}.md` without `Skill`-catalog bloat);
+- For Antigravity: installs `~/.gemini/config/plugins/mrcertis-stack/` (`plugin.json`, `hooks.json`, `hooks-adapter.py`, `sync-from-codex.py`, `scripts/agy-usage-report.py`, `rules/99-host-antigravity.md`, `skills/carbon-architect/SKILL.md`) and auto-splits `AGENTS.md` into `<24 KB` rule files.
 
-Слей выбранные записи [mcp.example.toml](../global-config/mcp.example.toml)
-с существующей конфигурацией; не дублируй сервер под новым именем.
-Для Context7 используй OAuth либо ключ из окружения. Вход выполняет владелец.
-Не переносить секреты в репозиторий. Desktop должен получать переменную в своём
-окружении, а не только в случайном терминале.
+---
 
-Подключи [хуки стека](HOOKS.md), обязательный [Z.A.E.B.A.L.](ZAEBAL.md) и
-Ponytail по [инструкции](INSTALL.md#ponytail): его правила попадают в сессию
-и субагентов только через хуки, поэтому без доверия к ним плагин не работает.
-Проверка доверия hook — часть подключения; не меняй trust за пользователя.
-Wiki доступна через AGENTS.md и без hooks, но неподдерживаемые или недоверенные
-hooks отмечай как незавершённую часть установки. Не копируй личные плагины автора.
+## 4. Install Approved Companion Skills & Plugins
 
-## 6. Проверь результат
+For each companion tool approved by the user in Step 2, follow the official upstream commands in [plugins.en.md](../plugins.en.md) and [INSTALL.md](INSTALL.md):
+1. **Ponytail (`v5.2.0+`):** install in Codex (`codex plugin marketplace add DietrichGebert/ponytail --ref v5.2.0 && codex plugin add ponytail@ponytail`) and Claude Code (`/plugin marketplace add DietrichGebert/ponytail` → `/plugin install ponytail@ponytail`). Remind the user to trust hooks in `/hooks`.
+2. **Z.A.E.B.A.L.:** clone `https://github.com/howdeploy/Z.A.E.B.A.L.git` into `~/tools/Z.A.E.B.A.L`, install `~/.zaebal/core/` + `zaebal` skill, and wire the `UserPromptSubmit` hook ([ZAEBAL.md](ZAEBAL.md)).
+3. **Context7 MCP:** merge from [mcp.example.toml](../global-config/mcp.example.toml) without duplicating existing entries; let the user complete OAuth (`codex mcp login context7`) or set their env key themselves.
+4. **UI & Code Navigation (as requested):** `emil-design-eng` (`npx skills@latest add emilkowalski/skills`), `graphifyy` (`uv tool install graphifyy`), `rtk`, optional `refero-design`, optional `gsd-core` (`npx @opengsd/gsd-core@latest --codex --global`).
+5. **MTGA:** leave **off** unless the user explicitly asks to enable it. Do **not** install `gstack`, `Pencil`, or `Agentation`.
 
-Открой новый сеанс для проверки MCP/skills. Пройди [VERIFY.md](VERIFY.md).
-Context7 должен вернуть документацию, а не только числиться в конфиге.
-Agentation должен ответить через MCP; браузерный тест требует выбранного проекта
-или согласованной временной demo-страницы. Не добавляй компонент во все приложения.
-Временные тестовые изменения держи отдельно от пользовательских проектов.
+---
 
-## 7. Отчитайся
+## 5. Verify & Report Honestly
 
-Перед завершением пройди с владельцем [AFTER-INSTALL.md](AFTER-INSTALL.md).
-Доведи доступную настройку до результата, покажи шаг входа в Context7 и доверия
-к hooks, если они ещё нужны. Объясни, что панель Agentation подключается к каждому
-нужному приложению; при отсутствии проекта оставь это конкретным следующим шагом.
-Не заканчивай отчётом «установлено», скрывающим незавершённые входы и подключения.
-
-По компонентам: версия/commit, место установки, конкретная проверка и её результат,
-остаточные действия. Отдельно перечисли входы, hooks trust и непроверенные сценарии.
-Сверь checksum реестра и сохранность чужих настроек. Не говори «всё работает», если
-проверено только наличие файлов. Не публикуй локальный отчёт с путями и секретами.
-
-При обновлении: повтори backup → change → focused verification. Для отката
-восстанови только свои изменения из backup, не затирая более поздние правки.
+1. Run smoke checks:
+   - Confirm no `<WIKI_ROOT>` or `<TOOLS_ROOT>` placeholders remain in `~/.codex/AGENTS.md`;
+   - Run `printf '%s' '{"hook_event_name":"SessionStart"}' | python3 ~/.codex/hooks/mrcertis-stack/stack-context.py`;
+   - If Antigravity is installed, run `python3 ~/.gemini/config/plugins/mrcertis-stack/scripts/agy-usage-report.py --selftest` and verify rule chunks in `rules/` are `<24 KB`.
+2. Report clearly to the user:
+   - Backup directory path;
+   - Exact hosts and components installed + verified;
+   - Remaining 1-time human actions (trusting hooks in `/hooks`, Context7 OAuth login, opening a fresh session) from [AFTER-INSTALL.md](AFTER-INSTALL.md).

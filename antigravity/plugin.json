@@ -1,0 +1,6 @@
+{
+  "name": "mrcertis-stack",
+  "displayName": "MrCertis Stack (Thin Orchestrator, Sky Contracts & Carbon Swarm)",
+  "version": "2.0.0",
+  "description": "Splits ~/.codex/AGENTS.md into <24KB Antigravity rules, enforces Thin Orchestrator + Sky Contracts + Anti-Imitation Locks, provides carbon-architect swarm skill, and reports token/USD usage."
+}

@@ -1,0 +1,29 @@
+{
+  "mrcertis-stack-context": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks-adapter.py session-start",
+        "timeout": 15
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks-adapter.py pre-invocation",
+        "timeout": 10
+      }
+    ]
+  },
+  "zaebal-antigravity": {
+    "enabled": true,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks-adapter.py zaebal",
+        "timeout": 150
+      }
+    ]
+  }
+}

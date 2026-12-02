@@ -6,7 +6,7 @@
 
 Если установочная задача уже закончилась, напишите:
 
-> Стек установлен. Помоги закончить настройку по https://github.com/mrcertis/codex-stack/blob/main/docs/AFTER-INSTALL.md и проверь, что всё работает.
+> Стек установлен. Помоги закончить настройку по https://github.com/mrcertis/mrcertis-stack/blob/main/docs/AFTER-INSTALL.md и проверь, что всё работает.
 
 ## Один раз после установки
 

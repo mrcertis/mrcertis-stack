@@ -1,38 +1,16 @@
-# Что изменилось
+# Changelog — `mrcertis-stack`
 
-## 14 октября 2026
+## 2.0.0 — 2026-12-02 (Renamed to `mrcertis-stack`: 3-Host Thin Orchestrator, Sky Contracts & Anti-Imitation Locks)
 
-Обновление по опыту работы автора. Как перейти со старой версии — [UPGRADE.md](docs/UPGRADE.md).
+- **Renamed repository:** `codex-stack` → **`mrcertis-stack`**, supporting **Codex**, **Claude Code**, and **Antigravity (Gemini 4)** from one unified installer (`scripts/install_config.py --codex-home --claude-home --antigravity-home`).
+- **Token-lean English LLM instructions + Bilingual (`RU + EN`) human guides:** `global-config/AGENTS.md`, `global-config/CLAUDE.md`, subagent prompts, and skills are now written in compact English (35–45% lower per-turn token tax), while keeping `(Core)` Russian/user-language ELI5 replies in chat. Added `README.en.md`, `plugins.en.md`, `docs/EXPLAINER.md`, `docs/EXPLAINER.en.md`, and `docs/AGENT-SETUP.ru.md`.
+- **Thin Orchestrator & Sky Task Contracts (no GSD required):** phased workflow (*clarify → flagship architecture/plan → Sky 20–30 line task contracts → independent gate & flagship review*) now works out of the box in every repository without requiring `.planning/` GSD (GSD remains optional).
+- **Cross-host Model Ladder & Thin Role Subagents:**
+  - Bundled 4 thin Claude Code subagents (`planner` on `claude-fable-5-2` `high`, `implementer` on `claude-opus-5-5` without `Skill`-catalog bloat, `scout` on `claude-sonnet-5-5`, `reviewer` on `claude-opus-5-5` `high`) and 4 thin Codex TOML subagents (`gpt-6.2-astra` `high`, `gpt-6.2-sol`, `gpt-reserve`).
+  - Bundled Antigravity plugin (`antigravity/`) with `<24 KB` rule splitter, `agy-usage-report.py` token/USD cost calculator, strict `Model="flash"` economy rule (`Model="pro"` banned for cost-saving), and the `carbon-architect` skill invoking `gemini-4-carbon-high` via native `swarm` (+ `kill`).
+- **4 Anti-Imitation Locks:** locked test/gate files outside `Write Scope`, strict ban on ad-hoc bypass scripts when pipelines fail, independent `git diff --name-only` + physical `run_id`/`sha256` receipt checks, and adversarial flagship diff review.
+- **Cleanup:** `Pencil` and `Agentation` removed from recommended stack; `MTGA` set to optional (off by default).
 
-**Процесс**
-- Вся разработка идёт через GSD. Единый вход — `gsd-next`; новый проект —
-  `gsd-new-project`, существующий код — `gsd-onboard`, мелкая правка —
-  `gsd-quick --discuss`, ошибка — `gsd-debug`. [Как начинать задачу](docs/USAGE.md).
-- Четыре точки подтверждения: после интервью, плана, выполнения и приёмки агент
-  пишет обычным языком «как понял / что сделаю / чего не делаю / как проверим»
-  и ждёт явного «ок». Проектные файлы это правило не отменяют.
-- Скорость GSD: тяжёлые проверки — один раз в конце плана, после задачи — быстрые
-  тесты; матрица экранов — в конце фазы; без повторной проверки после точечной
-  правки плана; короткая модель угроз; планы до 5 задач — в самой сессии
-  (`~/.gsd/defaults.json`). Проверяется столько же, но реже.
-- Вопросы: уже решённое не переспрашивается; вопросы о виде — на обсуждении фазы
-  и с картинками. Для шаблонов и дизайн-систем — сначала макеты всех блоков, потом код.
-- stack-start стал тонким: ставит Impeccable и передаёт работу в `gsd-new-project`.
-  grill-with-docs больше не ставится в каждый проект.
+## 1.1.0 — 2026-10-14
 
-**Удалено: gstack.** Его заменил GSD. gstack занимал много места на диске
-и добавлял объёмные разделы в AGENTS.md и CLAUDE.md, раздувая контекст каждой
-сессии. Удаление — [UPGRADE.md, шаг 2](docs/UPGRADE.md#2-удаление-gstack).
-
-**Пути вне iCloud.** Tools и Wiki по умолчанию — `~/tools` и `~/Knowledge`.
-iCloud синхронизирует `~/Documents` и `~/Desktop`, создаёт конфликтные копии
-«… 2.md», ломающие Wiki, и выгружает файлы в облако. Установщик использует новые пути.
-
-**Codex и Claude Code.** Шаблон AGENTS.md общий для обеих сред; Claude Code читает
-его через строку `@~/.codex/AGENTS.md` в CLAUDE.md (`install_config.py --claude-home`).
-
-**Инструменты**
-- Ponytail 5.2.0 в Codex и Claude Code, одна версия; работает через хуки.
-- MTGA включён по умолчанию; установщик сохраняет его блок при замене AGENTS.md.
-- Refero рекомендуется для дизайна (образцы реальных экранов), но не обязателен:
-  живой поиск требует платного тарифа, без него всё делает Impeccable.
+- Removed `gstack`; moved `Tools` and `LLM Wiki` out of iCloud (`~/tools`, `~/Knowledge`); added Ponytail 5.2.0 and Refero + Impeccable + Emil design workflow.
