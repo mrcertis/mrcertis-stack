@@ -6,12 +6,15 @@
     "carbon-architect",
     "researcher"
   ],
+  "notes": {
+    "sky_mcp": "Optional Sky 5.0.5 MCP templates live in global-config/mcp.antigravity.example.json (sky, sky_neon via native agy --print) and global-config/mcp.example.toml (commented sky, sky_sol). Sky binaries are not bundled or auto-installed by install_plugins.py."
+  },
   "core": [
     {
       "id": "ponytail",
       "name": "Ponytail",
       "repo": "https://github.com/DietrichGebert/ponytail",
-      "ref": "v5.2.0",
+      "ref": "v5.4.0",
       "hosts": ["codex", "claude", "antigravity"],
       "description": "Lazy senior dev mode: minimal complete change after reading existing code, without cutting validation or security."
     },

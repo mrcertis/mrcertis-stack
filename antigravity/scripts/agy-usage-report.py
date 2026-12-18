@@ -23,6 +23,12 @@ BRAIN_DIR = Path.home() / ".gemini" / "antigravity-cli" / "brain"
 # Official Antigravity pricing per 1,000,000 tokens (USD):
 # input_tokens in transcript.jsonl is strictly uncached input; cache_read_tokens is cached input.
 MODEL_FAMILIES: dict[str, dict] = {
+    "helium": {
+        "label": "Gemini Helium",
+        "in_per_1m": 1.50,
+        "out_per_1m": 7.50,
+        "cache_per_1m": 0.075,
+    },
     "hydrogen": {
         "label": "Gemini 4 Hydrogen",
         "in_per_1m": 1.50,
@@ -46,6 +52,8 @@ MODEL_FAMILIES: dict[str, dict] = {
 
 def detect_family(model_name: str | None) -> str:
     m = (model_name or "").lower()
+    if "helium" in m:
+        return "helium"
     if "hydrogen" in m or "flash" in m:
         return "hydrogen"
     if "carbon" in m:
@@ -98,14 +106,9 @@ def fmt_rate(val: float) -> str:
 
 
 def infer_subagent_hint(first_prompt: str) -> str:
-    m_shelf = re.search(r"shelf-([1-5])(?:-in)?\.json|Полк[ауие]\s*([1-5])", first_prompt, re.I)
-    if m_shelf:
-        num = m_shelf.group(1) or m_shelf.group(2)
-        return f"Subagent: Полка {num}"
-    m_suk = re.search(r"node_id[\"']?\s*[:=]\s*[\"']([a-z0-9_-]+)[\"']|/([0-9]+-[a-z0-9_-]+)/worker-brief\.json", first_prompt, re.I)
-    if m_suk:
-        node = m_suk.group(1) or m_suk.group(2)
-        return f"Subagent: СУК {node}"
+    m_role = re.search(r"\b(?:role|agent)\s*[:=]\s*[\"']?([a-z][a-z0-9_-]{1,32})[\"']?", first_prompt, re.I)
+    if m_role:
+        return f"Subagent: {m_role.group(1).lower()}"
     return "Subagent"
 
 
@@ -290,12 +293,16 @@ def analyze_transcript(conv_id: str, role: str = "Main session") -> tuple[dict, 
 
 def selftest() -> int:
     global BRAIN_DIR
+    assert abs(calc_turn_cost("helium", 1_000_000, 1_000_000, 1_000_000)[3] - 9.075) < 1e-9
     assert abs(calc_turn_cost("hydrogen", 1_000_000, 1_000_000, 1_000_000)[3] - 9.075) < 1e-9
     assert abs(calc_turn_cost("neon", 1_000_000, 1_000_000, 1_000_000)[3] - 18.15) < 1e-9
     assert abs(calc_turn_cost("carbon", 1_000_000, 1_000_000, 1_000_000)[3] - 24.20) < 1e-9
+    assert detect_family("gemini-helium-xhigh") == "helium"
     assert detect_family("gemini-4-hydrogen-tiered-high") == "hydrogen"
     assert detect_family("gemini-4-neon-high") == "neon"
     assert detect_family("gemini-4-carbon-high") == "carbon"
+    assert infer_subagent_hint("role: scout\nFind references") == "Subagent: scout"
+    assert infer_subagent_hint("Inspect repository layout") == "Subagent"
     assert role_bucket("Swarm: neon-implementer") == "Рой / ревью и кодинг (Swarm)"
     orig_brain = BRAIN_DIR
     try:
@@ -377,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
     print("#### 1. Сводка стоимости по моделям (за 1 млн токенов: Вход / Выход / Кэш)")
     print("| Модель | Тариф за 1М | Входные токены ($) | Выходные токены ($) | Кэшированный ввод ($) | Итого $ | Доля |")
     print("|---|---|---:|---:|---:|---:|---:|")
-    for fam_key in ("hydrogen", "neon", "carbon"):
+    for fam_key in ("helium", "hydrogen", "neon", "carbon"):
         info = MODEL_FAMILIES[fam_key]
         f_in = sum(r["by_family"][fam_key]["inp"] for r in rows)
         f_out = sum(r["by_family"][fam_key]["out"] for r in rows)

@@ -31,3 +31,17 @@ startup_timeout_sec = 30
 # Опционально (UI-референсы, для живого поиска нужен платный тариф):
 # [mcp_servers.refero]
 # url = "https://api.refero.design/mcp"
+
+# Опционально (Sky 5.0.5 MCP; бинарники не входят в репозиторий).
+# Замените путь на вашу локальную установку Sky (без `--agent`, `useG1Credits: false`).
+# Для Antigravity используйте `mcp.antigravity.example.json` (`sky` на `gemini-helium-xhigh`
+# и `sky_neon` на `gemini-4-neon-high` через штатный `agy --print`).
+# [mcp_servers.sky]
+# command = "/path/to/home/.sky-agy-hydrogen-5.0.5/sky-mcp"
+# args = []
+#
+# Для Codex (опционально `gpt-6.2-sol`, см. `~/.codex/rules/host-codex.md`):
+# [mcp_servers.sky_sol]
+# command = "/path/to/home/.sky-codex/sky-mcp"
+# args = []
+# startup_timeout_sec = 30

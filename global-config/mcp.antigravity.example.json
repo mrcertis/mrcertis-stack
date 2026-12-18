@@ -22,6 +22,14 @@
     "craft-anything": {
       "command": "craft-anything-cli",
       "args": ["mcp"]
+    },
+    "sky": {
+      "command": "/path/to/home/.sky-agy-hydrogen-5.0.5/sky-mcp",
+      "args": []
+    },
+    "sky_neon": {
+      "command": "/path/to/home/.sky-agy-neon-5.0.5/sky-mcp",
+      "args": []
     }
   }
 }

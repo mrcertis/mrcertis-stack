@@ -30,6 +30,10 @@ EXPECTED = {
     ".gitignore",
     "global-config/AGENTS.md",
     "global-config/CLAUDE.md",
+    "global-config/rules/delegation.md",
+    "global-config/rules/host-codex.md",
+    "global-config/rules/workflows.md",
+    "global-config/rules/wiki-and-gsd-reference.md",
     "global-config/PROJECTS.example.md",
     "global-config/mcp.example.toml",
     "global-config/mcp.claude.example.json",
@@ -77,6 +81,22 @@ REMOVED_TOOLS_RE = re.compile(
     r"last30days|\bmtga\b|agentation|typesafe|skills/engineering/code-review",
     re.I,
 )
+PRIVATE_LEAKS_RE = re.compile(
+    r"board\.mrcertis\.top|my-server|lab505|Freero|Витрина домов|\bСУК\b|seomeat",
+    re.I,
+)
+CODEX_STACK_RE = re.compile(r"codex-stack", re.I)
+CODEX_STACK_EXEMPT_FILES = {
+    "scripts/validate.py",
+    "CHANGELOG.md",
+    "docs/UPGRADE.md",
+    "docs/AGENT-SETUP.md",
+    "docs/AGENT-SETUP.ru.md",
+}
+CODEX_STACK_EXEMPT_LINES = {
+    "scripts/install_config.py": ('"hooks/codex-stack/stack-context.py"',),
+    "antigravity/hooks-adapter.py": ('CODEX_HOOKS_DIR / "codex-stack" / "stack-context.py"',),
+}
 
 errors = []
 for name in sorted(EXPECTED):
@@ -108,7 +128,15 @@ for name in sorted(EXPECTED):
         m = REMOVED_TOOLS_RE.search(content)
         if m:
             errors.append(f"Removed tool reference in {name}: matched {m.group(0)!r}")
+    if name not in CODEX_STACK_EXEMPT_FILES:
+        allowed_lines = CODEX_STACK_EXEMPT_LINES.get(name, ())
+        for lineno, line in enumerate(content.splitlines(), 1):
+            if CODEX_STACK_RE.search(line) and not any(token in line for token in allowed_lines):
+                errors.append(f"Legacy codex-stack reference in {name}:{lineno}: {line.strip()}")
     if name != "scripts/validate.py":
+        leak = PRIVATE_LEAKS_RE.search(content)
+        if leak:
+            errors.append(f"Private leak reference in {name}: matched {leak.group(0)!r}")
         for pattern in (
             r"/Users/[^/\s<>]+/",
             r"gh[pousr]_[A-Za-z0-9]{20,}",
@@ -121,7 +149,7 @@ for name in sorted(EXPECTED):
 
 for path in ROOT.rglob("*"):
     rel_parts = path.relative_to(ROOT).parts
-    if ".git" in rel_parts or "__pycache__" in rel_parts:
+    if ".git" in rel_parts or "__pycache__" in rel_parts or path.name == ".DS_Store":
         continue
     if path.is_symlink():
         errors.append(f"Unexpected symlink: {path.relative_to(ROOT)}")

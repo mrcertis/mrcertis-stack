@@ -1,73 +1,104 @@
 # MrCertis Stack (`mrcertis-stack`)
 
-🇷🇺 **Русский** · [🇬🇧 **English**](README.en.md)
+**Русский** · [English](README.en.md)
 
-Готовый боевой стек глобальных правил, тонких ролевых субагентов, анти-имитационных замков и отборных скиллов сразу для **трёх сред AI-разработки**: **Codex**, **Claude Code** и **Antigravity (Gemini 4)**.
+Набор глобальных правил, профильных субагентов, проверок целостности и каталога скиллов для **Codex**, **Claude Code** и **Antigravity (Gemini 4)**.
 
-> **Коротко, что даёт ребятам:** агент перестаёт забивать себе голову простынями логов, строит архитектуру и планы всегда на **самой умной модели** (`Carbon` / `Fable 5.2` / `Astra`), отдаёт кодинг быстрым рабочим моделям по коротким **«Договорам Sky»** (в 2–3 раза дешевле и быстрее), не смеет подделывать тесты или пайплайны (**4 замка «Анти-имитация»**) и сам считает точную стоимость каждой задачи в `$`.
-
-📖 **Сначала прочитай понятную записку (без заумных слов):** [Пояснительная записка для команды](docs/EXPLAINER.md) · [Полный каталог глобальных скиллов со ссылками](plugins.md).
+Структура и модульный подход к организации правил вдохновлены проектом [howdeploy/kisa-stack](https://github.com/howdeploy/kisa-stack).
 
 ---
 
-## Быстрый старт (в 1 сообщение своему агенту)
+## Компоненты v2.1
 
-1. Убедись, что стоят `git`, `node` (`22.19+` / `24.11+` / `26+`), `python3` (3.9+, 3.11+ рекомендуется), `uv` и хотя бы одна из сред: **Codex**, **Claude Code** или **Antigravity**.
-2. Вариант А — **под ключ в 1 команду** из склонированного репозитория:
+1. **Модульные глобальные правила (`global-config/`):**
+   - [`global-config/AGENTS.md`](global-config/AGENTS.md) — компактное ядро общих правил (`Core`) для всех хостов.
+   - `global-config/rules/` — подключаемые по требованию модули:
+     - [`delegation.md`](global-config/rules/delegation.md) — тонкий оркестратор, контракт задачи Sky, preflight-проверки `C1..Cn`, 4 замка анти-имитации и допустимые пропуски повторных ревью.
+     - [`host-codex.md`](global-config/rules/host-codex.md) — лестница моделей Codex, правила гигиены серверов и схема делегирования через опциональный `sky_sol`.
+     - [`workflows.md`](global-config/rules/workflows.md) — маршрутизация инструментов по требованию (Ponytail 5.4.0, Z.A.E.B.A.L., Graphify, Choirboy Prompt, Refero, SL UI Library, REA, Craft Anything, Context7, Exa/Tavily/Crawl4AI).
+     - [`wiki-and-gsd-reference.md`](global-config/rules/wiki-and-gsd-reference.md) — справочник по Graphify и опциональному GSD (`.planning/`).
+   - [`global-config/CLAUDE.md`](global-config/CLAUDE.md) — адаптер Claude Code с единственным `@`-импортом `@~/.codex/AGENTS.md`.
+2. **Тонкий оркестратор и контракт Sky:**
+   - Главный чат ведёт диалог, планирование и приёмку; известные файлы (1–3 чтения) обрабатываются напрямую, широкий поиск уходит read-only скаутам с обязательным `INCOMPLETE` при неполной пагинации.
+   - Независимые задачи передаются свежим воркерам в виде контракта на 20–30 строк (`Goal`, `Known Facts`, `Allowed Reads`, `Write Scope`, `Numbered Checks` `C1..Cn`, `Stop Rule`).
+   - Ответ воркера начинается со строки `DONE`, `BLOCKED` или `NEEDS_CONTEXT`; многошаговые проверки сводятся к единому скрипту с сохранением полного лога на диске и хвостом ошибки `<= 2 KB`.
+3. **4 замка анти-имитации:**
+   - Существующие тесты, `gate`-скрипты и правила остаются вне `Write Scope` воркера.
+   - При сбое обязательного инструмента или пайплайна работа останавливается без обходных скриптов и заглушек.
+   - Оркестратор самостоятельно сверяет `git diff --name-only`, коды выхода `C1..Cn` и физические артефакты на диске (`run_id` / `sha256`).
+   - После прохождения проверок нетривиальный дифф проходит read-only ревью свежим контекстом (пропуск допускается для повторного прогона `r2` после точечных правок, проверяемых тестами/диффом в Main, и для 2-го и последующих однотипных конвейерных прогонов).
+4. **Опциональные шаблоны Sky 5.0.5 MCP (без бинарников):**
+   - [`global-config/mcp.antigravity.example.json`](global-config/mcp.antigravity.example.json) — шаблоны `sky` (`gemini-helium-xhigh`) и `sky_neon` (`gemini-4-neon-high`) через штатный `agy --print` (без `--agent` и GPT-бэкендов).
+   - [`global-config/mcp.example.toml`](global-config/mcp.example.toml) — закомментированные шаблоны `[mcp_servers.sky]` и `[mcp_servers.sky_sol]` для Codex.
+   - Бинарники Sky в репозиторий не входят и устанавливаются отдельно.
+
+---
+
+## Лестница моделей по хостам
+
+| Хост | Планирование и финальное ревью | Исполнение ограниченных контрактов | Разведка и триаж |
+| --- | --- | --- | --- |
+| **Antigravity** | `Gemini 4 Neon (XHigh)` (`gemini-4-neon-xhigh`, `neon-architect` / `neon-reviewer`; `gemini-4-carbon-high` только по явному запросу) | `Gemini Helium (XHigh)` (`gemini-helium-xhigh`, `helium-implementer` через `swarm` или MCP `sky`) | `Model="flash"` (`Hydrogen` / `Helium`); `Model="pro"` и `Model="inherit"` в Mode B запрещены |
+| **Codex** | `gpt-6.3-astra` (`high`, `planner` / `reviewer`; `medium` в основном чате) | `gpt-6.2-sol` (`high`, `implementer` / опционально `sky_sol`; `low` для диагностики серверов) | `gpt-reserve` (`medium`, `scout`) |
+| **Claude Code** | `Fable 5.2` (`claude-fable-5-2`, `high`, `planner`); ревью `Opus 5.5` (`claude-opus-5-5`, `high`, `reviewer`) | `Opus 5.5` (`claude-opus-5-5`, `medium`, `implementer` в изолированном worktree) | `Sonnet 5.5` (`claude-sonnet-5-5`, `medium`, `scout`) |
+
+В Antigravity модель CLI по умолчанию — `Gemini 4 Neon (Medium)` (`gemini-4-neon-medium`). Двусторонняя эскалация реализуется скиллом [`skills/carbon-architect/SKILL.md`](skills/carbon-architect/SKILL.md) и правилом [`antigravity/rules/99-host-antigravity.md`](antigravity/rules/99-host-antigravity.md). Скрипт учёта затрат [`antigravity/scripts/agy-usage-report.py`](antigravity/scripts/agy-usage-report.py) отключён по умолчанию и запускается только по явному запросу пользователя или правилам проекта.
+
+---
+
+## Быстрый старт
+
+Требования: `git`, `node` (`22.19+` / `24.11+` / `26+`), `python3` (`3.11+` рекомендуется), `uv` и хотя бы один поддерживаемый хост (**Codex**, **Claude Code** или **Antigravity**).
 
 ```bash
 git clone https://github.com/mrcertis/mrcertis-stack.git ~/tools/mrcertis-stack
 cd ~/tools/mrcertis-stack
-./install.sh          # безопасный просмотр (dry-run)
-./install.sh --apply  # установка конфигов, агентов, хуков и базового набора плагинов
+./install.sh          # предварительный просмотр (dry-run)
+./install.sh --apply  # установка конфигов, правил, агентов, хуков и базовых плагинов
 ```
 
-*(Добавить опциональные `GSD Core`, `Refero`, `SL UI Library`: `./install.sh --apply --with-optional`.)*
+Для установки опциональных компонентов (`GSD Core`, `Refero`, `SL UI Library`) используйте:
 
-3. Вариант Б — **в 1 сообщение своему агенту**:
-
-```text
-Установи и настрой мне стек https://github.com/mrcertis/mrcertis-stack: прочитай docs/AGENT-SETUP.md в репозитории, сохрани бэкап моих текущих настроек, запусти ./install.sh --apply для моих сред (Codex / Claude Code / Antigravity) и проверь результат.
+```bash
+./install.sh --apply --with-optional
 ```
 
-Агент сам склонирует репозиторий в `~/tools/mrcertis-stack` (вне iCloud!), сделает приватный бэкап старых правил, разложит шаблоны, тонких ролевых агентов, хуки, встроенные скиллы (`stack-start`, `carbon-architect`, `researcher`) и поставит базовый набор инструментов из [plugins.json](plugins.json) / [plugins.md](plugins.md).
+Сценарий автоматизированной установки через агента описан в [docs/AGENT-SETUP.ru.md](docs/AGENT-SETUP.ru.md) ([EN](docs/AGENT-SETUP.md)).
 
-- **Инструкция для твоего агента:** [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) ([на русском](docs/AGENT-SETUP.ru.md))
-- **Ручная установка по шагам:** [docs/INSTALL.md](docs/INSTALL.md) · **Что сделать 1 раз после установки:** [docs/AFTER-INSTALL.md](docs/AFTER-INSTALL.md)
-- **Шпаргалка на каждый день:** [docs/USAGE.md](docs/USAGE.md) · **Обновление со старого `codex-stack`:** [docs/UPGRADE.md](docs/UPGRADE.md)
+> **Язык системных инструкций:** LLM-ориентированные файлы (`global-config/*.md`, `global-config/rules/*.md`, определения агентов и `SKILL.md`) написаны на компактном английском для экономии токенов и стабильного следования правилам. По умолчанию ответы пользователю в чате формируются на русском языке в кратком и понятном формате (ELI5), если пользователь не указал другой язык.
 
 ---
 
-## Четыре кита стека (версия 2.0 — декабрь 2026)
+## Базовый и опциональный набор инструментов
 
-1. **Тонкий оркестратор (главный чат — прораб, а не грузчик):**
-   Главный чат держит диалог и план, но не читает сам гигабайты логов и дампов. Разведка уходит лёгким read-only скаутам (возвращают пути и выжимку до 15 строк), а проверки сводятся в единый `gate`-скрипт с хвостом ошибки до **2 КБ**.
-2. **Лестница моделей (топ-мозг на плане и приёмке, рабочая лошадка на коде):**
-   - **Antigravity:** по умолчанию установщик ставит **`Gemini 4 Neon (Medium)`** (`~/.gemini/antigravity-cli/settings.json`), вся разведка **всегда** летит на дешёвый `Model="flash"` (`Hydrogen`, `$1.50/1M`; ярлык `"pro"` для экономии запрещён!), а скилл [`carbon-architect`](skills/carbon-architect/SKILL.md) держит обязательную двустороннюю лестницу через `swarm` + `kill`: на `Neon` сам поднимает **`Gemini 4 Carbon (High)`** на плане и финальной приёмке, а если главный чат на `Carbon` — обязательно отдаёт кодинг (>15 строк или >1 файла) в `neon-implementer` (`gemini-4-neon-medium`). Отчёт `agy-usage-report.py` считает в том числе всех воркеров `swarm`.
-   - **Claude Code:** агент `planner` строит планы на **`Fable 5.2 (high)`**, код в изолированном worktree пишет тонкий `implementer` (`Opus 5.5 medium` без 30 КБ балласта скиллов), разведку ведёт `scout` (`Sonnet 5.5`), финальный дифф проверяет `reviewer` (`Opus 5.5 high`).
-   - **Codex:** `planner` и `reviewer` работают на **`GPT-6.2-Astra (high)`**, `implementer` — на **`GPT-6.2-Sol`**, `scout` — на **`GPT-Reserve`**.
-3. **Договор задачи Sky (без установки сырого бинарника `sky-rs`):**
-   Каждая независимая задача отдаётся свежему воркеру короткой карточкой на 20–30 строк (`Goal`, `Known Facts`, `Allowed Reads`, точный список файлов `Write Scope`, команды проверок `C1..Cn` и правило: *«не ясно — стоп и 1 строка вопроса, не гадай»*). Работает сразу в любом проекте и новом репозитории **даже без запуска GSD** (GSD остаётся опциональным для больших проектов с `.planning/`).
-4. **4 замка «Анти-имитация»:**
-   Воркеру запрещено менять/ослаблять существующие тесты и ворота, запрещено писать обходные скрипты-заглушки при падении пайплайна, оркестратор сам сверяет `git diff --name-only` и физические квитанции (`run_id` / `sha256`), а финальный флагманский ревьюер целенаправленно ищет следы халтуры, `skip` и `except: pass`.
+Полный реестр версий и ссылок находится в [plugins.json](plugins.json) и [plugins.md](plugins.md) ([EN](plugins.en.md)):
 
-> **Почему инструкции внутри `.md` написаны на английском?**
-> Файлы, которые на каждом шаге читает сама нейросеть ([global-config/AGENTS.md](global-config/AGENTS.md), агенты и `SKILL.md`), написаны на компактном английском: английский текст тратит на **35–45% меньше токенов**, чем кириллица, и жёстче соблюдается моделями. При этом первой же строкой зашито правило **отвечать тебе в чате по-русски (или на твоём языке) простыми словами (ELI5)**.
+- **Базовый (`core`):** Ponytail `5.4.0`, Z.A.E.B.A.L., RTK, Graphify, Context7 MCP, Choirboy Prompt (только по запросу), Crawl4AI, Exa + Tavily MCP, REA, Craft Anything, Matt Pocock (`grill-with-docs`, `domain-modeling`).
+- **Опциональный (`optional`):** GSD Core, Refero, SL UI Library.
+- **Встроенные скиллы:** [`stack-start`](skills/stack-start/SKILL.md), [`carbon-architect`](skills/carbon-architect/SKILL.md), [`researcher`](skills/researcher/SKILL.md).
 
 ---
 
-## Что лежит внутри репозитория
+## Структура репозитория
 
-| Папка / файл | Назначение |
-|---|---|
-| [install.sh](install.sh) + [plugins.json](plugins.json) | Единый установщик «под ключ» (конфиги + базовый набор плагинов/CLI/MCP; dry-run по умолчанию) |
-| [global-config/AGENTS.md](global-config/AGENTS.md) | Единое глобальное ядро правил (English, для минимального расхода токенов) |
-| [global-config/CLAUDE.md](global-config/CLAUDE.md) + `claude-agents/` | Адаптер Claude Code + 4 тонких агента (`planner`, `implementer`, `scout`, `reviewer`) |
-| `global-config/codex-agents/` | 4 тонких TOML-агента для Codex (`Astra`, `Sol`, `Reserve`) |
-| `antigravity/` + [carbon-architect](skills/carbon-architect/SKILL.md) | Плагин Antigravity (`<24 KB` автонарезка правил, хуки, `swarm` на Carbon и отчёт в `$` `agy-usage-report.py`) |
-| [skills/stack-start](skills/stack-start/SKILL.md) + [skills/researcher](skills/researcher/SKILL.md) | Автостарт нового проекта (чистый каркас `AGENTS.md`, `CURRENT-WORK.md`, `gate`) и веб-ресёрч (`Exa` + `Tavily` + `Crawl4AI`) |
-| [plugins.md](plugins.md) / [plugins.en.md](plugins.en.md) | Каталог всех плагинов, скиллов и MCP со ссылками на GitHub |
-| [docs/EXPLAINER.md](docs/EXPLAINER.md) / [EXPLAINER.en.md](docs/EXPLAINER.en.md) | Пояснительная записка простыми словами: зачем это нужно и как устроено |
-| [scripts/install_config.py](scripts/install_config.py) + [install_plugins.py](scripts/install_plugins.py) | Модульные установщики конфигов и плагинов (dry-run по умолчанию + авто-бэкап `0700`) |
+| Путь | Назначение |
+| --- | --- |
+| [`install.sh`](install.sh), [`plugins.json`](plugins.json) | Установщик и декларация базовых/опциональных зависимостей (dry-run по умолчанию) |
+| [`global-config/AGENTS.md`](global-config/AGENTS.md), `global-config/rules/` | Ядро общих правил и 4 модульных файла (`delegation`, `host-codex`, `workflows`, `wiki-and-gsd-reference`) |
+| [`global-config/CLAUDE.md`](global-config/CLAUDE.md), `global-config/claude-agents/` | Адаптер Claude Code и 4 профильных субагента |
+| `global-config/codex-agents/` | 4 TOML-агента Codex (`planner`, `implementer`, `scout`, `reviewer`) |
+| [`global-config/mcp.antigravity.example.json`](global-config/mcp.antigravity.example.json), [`global-config/mcp.example.toml`](global-config/mcp.example.toml) | Шаблоны MCP, включая опциональный Sky 5.0.5 (без бинарников и секретов) |
+| `antigravity/`, [`skills/carbon-architect/SKILL.md`](skills/carbon-architect/SKILL.md) | Плагин Antigravity (`<=24 KB` разбиение правил, адаптер хуков, двусторонний `swarm`, отчёт затрат по запросу) |
+| [`scripts/install_config.py`](scripts/install_config.py), [`scripts/install_plugins.py`](scripts/install_plugins.py), [`scripts/validate.py`](scripts/validate.py) | Установка конфигов с резервным копированием (`0700`), установка плагинов и проверка публичной поставки |
 
-Лицензия материалов этого репозитория — [MIT](LICENSE); благодарность и ссылки на авторов внешних инструментов — в [NOTICE.md](NOTICE.md).
+---
+
+## Документация
+
+- Установка: [docs/INSTALL.md](docs/INSTALL.md) · [docs/AFTER-INSTALL.md](docs/AFTER-INSTALL.md) · [docs/UPGRADE.md](docs/UPGRADE.md)
+- Настройка через агента: [docs/AGENT-SETUP.ru.md](docs/AGENT-SETUP.ru.md) · [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md)
+- Эксплуатация и проверка: [docs/USAGE.md](docs/USAGE.md) · [docs/VERIFY.md](docs/VERIFY.md) · [docs/HOOKS.md](docs/HOOKS.md) · [docs/SECURITY-CHECK.md](docs/SECURITY-CHECK.md)
+- Обзор архитектуры: [docs/EXPLAINER.md](docs/EXPLAINER.md) · [docs/EXPLAINER.en.md](docs/EXPLAINER.en.md)
+- История изменений: [CHANGELOG.md](CHANGELOG.md)
+
+Лицензия материалов репозитория — [MIT](LICENSE). Благодарности авторам внешних инструментов — в [NOTICE.md](NOTICE.md).

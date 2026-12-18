@@ -13,4 +13,5 @@ Find the exact facts requested in the brief and return a compact digest to the o
 - Cite exact `file:line` paths or URLs. Mark anything unverified explicitly.
 - Strictly read-only: no edits, installs, mutating git commands, paid API calls, or secret printing.
 - Never scan `$HOME` broadly — stay within the paths named in the brief.
-- Keep the reply to ≤15–20 lines (main findings + exact file paths).
+- **Exhaustive pagination:** on "find all" / inventory searches, if output is paginated or truncated, page to the end or explicitly report `INCOMPLETE`.
+- Start line 1 of your reply with `DONE`, `BLOCKED`, or `NEEDS_CONTEXT`. Keep the reply to ≤15–20 lines (main findings + exact file paths).

@@ -19,6 +19,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 EVENTS = ("SessionStart", "UserPromptSubmit", "PostCompact")
 ROLE_NAMES = ("planner", "implementer", "scout", "reviewer")
+RULE_FILES = ("delegation.md", "host-codex.md", "workflows.md", "wiki-and-gsd-reference.md")
 DEFAULT_AGY_MODEL = "Gemini 4 Neon (Medium)"
 
 
@@ -71,6 +72,11 @@ def atomic_write(path: Path, content: str, executable: bool = False) -> None:
             os.unlink(temporary)
 
 
+def render_codex_template(path: Path, codex_home: Path, tools_root: Path) -> str:
+    content = path.read_text(encoding="utf-8")
+    return content.replace("<TOOLS_ROOT>", str(tools_root)).replace("~/.codex", str(codex_home))
+
+
 def claude_include(codex_home: Path) -> str:
     default = Path.home() / ".codex"
     return "@~/.codex/AGENTS.md" if codex_home == default else f"@{codex_home}/AGENTS.md"
@@ -89,10 +95,13 @@ def install(codex_home: Path, tools_root: Path, apply: bool = False,
             agy_default_model: str = DEFAULT_AGY_MODEL) -> None:
     if (codex_home / "AGENTS.override.md").exists():
         raise ValueError("AGENTS.override.md shadows AGENTS.md; review and archive it explicitly first")
+    rules_dir = codex_home / "rules"
+    if rules_dir.is_symlink() or (rules_dir.exists() and not rules_dir.is_dir()):
+        raise ValueError(f"Expected a directory or absent path: {rules_dir}")
 
     pairs: list[tuple[Path, str, bool]] = []
 
-    # 1. Codex core + hooks + stack-start + thin role agents
+    # 1. Codex core + modular rules + hooks + stack-start + thin role agents
     hooks_path = codex_home / "hooks.json"
     check_path(hooks_path)
     hook_script_target = codex_home / "hooks/mrcertis-stack/stack-context.py"
@@ -102,9 +111,7 @@ def install(codex_home: Path, tools_root: Path, apply: bool = False,
 
     agents_target = codex_home / "AGENTS.md"
     check_path(agents_target)
-    template = (ROOT / "global-config/AGENTS.md").read_text(encoding="utf-8")
-    template = template.replace("<TOOLS_ROOT>", str(tools_root))
-    template = template.replace("~/.codex", str(codex_home))
+    template = render_codex_template(ROOT / "global-config/AGENTS.md", codex_home, tools_root)
 
     skill_md = (ROOT / "skills/stack-start/SKILL.md").read_text(encoding="utf-8")
     prep_py = (ROOT / "skills/stack-start/scripts/prepare_project.py").read_text(encoding="utf-8")
@@ -118,6 +125,12 @@ def install(codex_home: Path, tools_root: Path, apply: bool = False,
         (codex_home / "skills/stack-start/scripts/prepare_project.py", prep_py, True),
         (codex_home / "skills/researcher/SKILL.md", researcher_md, False),
     ])
+    for rule_name in RULE_FILES:
+        pairs.append((
+            rules_dir / rule_name,
+            render_codex_template(ROOT / "global-config/rules" / rule_name, codex_home, tools_root),
+            False,
+        ))
     for role in ROLE_NAMES:
         pairs.append((
             codex_home / f"agents/{role}.toml",
@@ -129,6 +142,7 @@ def install(codex_home: Path, tools_root: Path, apply: bool = False,
     if claude_home:
         claude_md_target = claude_home / "CLAUDE.md"
         check_path(claude_md_target)
+        default_codex = Path.home() / ".codex"
         line = claude_include(codex_home)
         if claude_md_target.exists():
             claude_md = claude_md_target.read_text(encoding="utf-8")
@@ -136,6 +150,8 @@ def install(codex_home: Path, tools_root: Path, apply: bool = False,
                 claude_md = (claude_md.rstrip("\n") + "\n\n" if claude_md.strip() else "") + line + "\n"
         else:
             claude_md = (ROOT / "global-config/CLAUDE.md").read_text(encoding="utf-8").replace("@~/.codex/AGENTS.md", line)
+            if codex_home != default_codex:
+                claude_md = claude_md.replace("~/.codex", str(codex_home))
         pairs.extend([
             (claude_md_target, claude_md, False),
             (claude_home / "skills/stack-start/SKILL.md", skill_md, False),

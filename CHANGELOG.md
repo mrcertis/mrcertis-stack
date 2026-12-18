@@ -1,5 +1,15 @@
 # Changelog — `mrcertis-stack`
 
+## v2.1 (2.1.1) — 2026-12-19 (Modular Rules, Neon/Helium XHigh, `gpt-6.3-astra`, Sky 5.0.5 & Ponytail 5.4.0)
+
+- **Modular global rules:** shrunk `global-config/AGENTS.md` to shared Core rules and moved on-demand sections into `global-config/rules/{delegation.md,host-codex.md,workflows.md,wiki-and-gsd-reference.md}`. Updated `scripts/install_config.py` to render `<TOOLS_ROOT>` and `~/.codex` across all rule files (plus fresh `CLAUDE.md`) with dry-run, backup+manifest, idempotency, and non-directory/symlink pre-checks.
+- **Antigravity two-way swarm (`Neon XHigh <-> Helium XHigh`):** updated `antigravity/rules/99-host-antigravity.md`, `skills/carbon-architect/SKILL.md`, and `antigravity/scripts/agy-usage-report.py` (`Gemini Helium` at `$1.50/$7.50/$0.075` per 1M tokens). Kept `gemini-4-carbon-high` explicit-only, banned Mode B `Model="inherit"`, and made cost reports on-demand only.
+- **Codex & Claude role updates:** promoted `planner` and `reviewer` Codex agents to `gpt-6.3-astra` (`high`); aligned all 4 Codex and Claude agents on `DONE|BLOCKED|NEEDS_CONTEXT`, `INCOMPLETE` pagination reporting, preflight/semantic `C1..Cn` checks, and `<=2 KB` log tails with full disk logs.
+- **Optional Sky 5.0.5 MCP templates:** added sanitized `sky`/`sky_neon` JSON examples (`global-config/mcp.antigravity.example.json`) and commented `sky`/`sky_sol` TOML examples (`global-config/mcp.example.toml`) with zero bundled binaries. Documented the note in `plugins.json` without changing auto-install targets.
+- **Ponytail `5.4.0`:** bumped `ponytail` pin in `plugins.json` from `v5.2.0` to `v5.4.0`.
+- **Formal README rewrite:** rewrote `README.md` and `README.en.md` in a concise engineering style with explicit attribution to `https://github.com/howdeploy/kisa-stack`.
+- **Validator hardening:** registered all 4 `global-config/rules/*.md` files in `scripts/validate.py` and added private-leak and legacy plugin-name checks.
+
 ## 2.1.0 — 2026-12-02 (Turnkey Installer, Lean Catalog, Per-Model Cost Rule & Branch Cleanup)
 
 - **Turnkey `./install.sh` + `plugins.json` + `scripts/install_plugins.py`:** one-command dry-run/apply setup for configs, thin role agents, hooks, bundled skills, and the approved core toolset across Codex, Claude Code, and Antigravity.
