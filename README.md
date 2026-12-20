@@ -1,5 +1,7 @@
 # MrCertis Stack (`mrcertis-stack`)
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 **Русский** · [English](README.en.md)
 
 Набор глобальных правил, профильных субагентов, проверок целостности и каталога скиллов для **Codex**, **Claude Code** и **Antigravity (Gemini 4)**.
@@ -101,4 +103,4 @@ cd ~/tools/mrcertis-stack
 - Обзор архитектуры: [docs/EXPLAINER.md](docs/EXPLAINER.md) · [docs/EXPLAINER.en.md](docs/EXPLAINER.en.md)
 - История изменений: [CHANGELOG.md](CHANGELOG.md)
 
-Лицензия материалов репозитория — [MIT](LICENSE). Благодарности авторам внешних инструментов — в [NOTICE.md](NOTICE.md).
+Лицензия материалов репозитория — [MITNC-1.0](LICENSE) (`LicenseRef-MITNC-1.0`). Атрибуция и лицензии сторонних компонентов — в [NOTICE.md](NOTICE.md).

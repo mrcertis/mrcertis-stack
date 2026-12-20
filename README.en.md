@@ -1,5 +1,7 @@
 # MrCertis Stack (`mrcertis-stack`)
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 [Русский](README.md) · **English**
 
 Modular global instructions, thin role-based subagents, verification rules, and a curated skill catalog for **Codex**, **Claude Code**, and **Antigravity (Gemini 4)**.
@@ -101,4 +103,4 @@ Full version pins and upstream links are maintained in [plugins.json](plugins.js
 - Architecture overview: [docs/EXPLAINER.en.md](docs/EXPLAINER.en.md) · [docs/EXPLAINER.md](docs/EXPLAINER.md)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
 
-Licensed under [MIT](LICENSE). Third-party attributions are listed in [NOTICE.md](NOTICE.md).
+Licensed under [MITNC-1.0](LICENSE) (`LicenseRef-MITNC-1.0`). Third-party attributions and upstream licenses are listed in [NOTICE.md](NOTICE.md).
